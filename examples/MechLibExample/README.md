@@ -1,5 +1,7 @@
 # MechLib 简易接入示例
 
+本示例的接入模板采用 PolyForm Noncommercial License 1.0.0。分发模板时请同时保留 `LICENSE` 和 `NOTICE.md`。源码仓库的许可及署名在 MechLib 根目录，示例发布包的对应文件在本说明旁。
+
 这是单独安装的开发样例。将 `MechLibExample` 作为独立 Mod 放在 `MechLib` 旁边，仅在测试档启用。
 
 1. 在任一航母的可编辑机库中同时安装利爪和其他未授权联队。两者都能改装战术插件，利爪还可以更换可编辑槽中的武器。授权来自 `data/config/example/registration.json`。
