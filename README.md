@@ -24,6 +24,14 @@
 - 安装“炮塔模式”的机体可停靠友军空置的大型炮塔槽。可选四档主动程度。手动模式下选中友舰、用鼠标指定槽位并开启自动导航。默认 B 键释放或禁止停靠，Z 键在整备和炮塔之间切换。以游戏内提示及当前键位为准。
 - 已接入编队的队长机可携带两架默认僚机。打开管理页可以编组、指派及归还机体，训练机师并配置技能。集结键默认由 MagicLib 分配。
 
+## 使用与署名 / Use and attribution
+
+Moci 有权授权的原创代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。非商业 Mod 可以调用接口。分发代码或编译结果时，向接收者提供许可全文或官方链接，并保留 [NOTICE.md](NOTICE.md) 中的必需声明。中文说明也在该文件中。
+
+Original code that Moci can license is offered under [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial mods may use the APIs. When distributing covered code or binaries, provide the license text or its official URL and pass on the required notice in [NOTICE.md](NOTICE.md).
+
+[素材使用许可 / Asset terms](ASSET-LICENSE.md) · [作者署名 / Credits](CREDITS.md) · [第三方声明 / Third-party notices](THIRD-PARTY-NOTICES.md)
+
 ## 更多资料
 
 - [作者接入指南](docs/接入指南.md)
