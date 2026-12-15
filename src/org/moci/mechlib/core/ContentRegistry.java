@@ -1,0 +1,108 @@
+package org.moci.mechlib.core;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.combat.ShipAPI;
+import org.moci.mechlib.api.MechProfile;
+import com.fs.starfarer.api.SettingsAPI;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.io.IOException;
+import java.util.*;
+
+/** One row per providing mod. All paths are resolved in that mod, not in the merged VFS. */
+public final class ContentRegistry {
+    private static final String INDEX = "data/config/mechlib/providers.csv";
+    private static final Map<String, String> squads = new LinkedHashMap<>();
+    private static final Map<String, List<String>> texts = new LinkedHashMap<>();
+    private static final Set<String> tags = new LinkedHashSet<>(), ids = new LinkedHashSet<>();
+    private static final Map<String, Set<String>> support = new LinkedHashMap<>();
+    private static final Map<String, MechProfile> profiles = new LinkedHashMap<>();
+    private static boolean initialized;
+    private ContentRegistry() {}
+
+    public static synchronized void initialize() {
+        if (initialized) return;
+        SettingsAPI settings = Global.getSettings();
+        if (settings == null) return;
+        try {
+            JSONArray providers = settings.getMergedSpreadsheetData("modId", INDEX);
+            if (providers == null) return;
+            for (int i = 0; i < providers.length(); i++) {
+                JSONObject row = providers.getJSONObject(i);
+                String mod = row.optString("modId", "").trim();
+                String path = row.optString("config", "").trim();
+                if (mod.isEmpty() || mod.startsWith("#")) continue;
+                try {
+                    if (!settings.getModManager().isModEnabled(mod)) continue;
+                    JSONObject data = settings.loadJSON(path, mod);
+                    List<String> wingTags = strings(data, "wingTags");
+                    List<String> wingIds = strings(data, "wingIds");
+                    List<String> textFiles = strings(data, "textFiles");
+                    Map<String, MechProfile> rules = new LinkedHashMap<>();
+                    if (data.has("mechProfiles")) {
+                        JSONObject entries = data.getJSONObject("mechProfiles");
+                        for (var keys = entries.keys(); keys.hasNext();) {
+                            String hull = keys.next().toString();
+                            JSONObject entry = entries.getJSONObject(hull);
+                            rules.put(requireId(hull), new MechProfile(entry.optBoolean("collisionImmunity", true),
+                                    entry.optBoolean("explosionImmunity", true), entry.optBoolean("landing", true),
+                                    (float) entry.optDouble("refitHull", 0.7), (float) entry.optDouble("refitCrFloor", 0.4)));
+                        }
+                    }
+                    Map<String, List<String>> allies = new LinkedHashMap<>();
+                    if (data.has("supportClasses")) {
+                        JSONObject entries = data.getJSONObject("supportClasses");
+                        for (var keys = entries.keys(); keys.hasNext();) {
+                            String leader = keys.next().toString();
+                            allies.put(requireId(leader), strings(entries, leader));
+                        }
+                    }
+                    String directory = data.has("squadDirectory") ? data.getString("squadDirectory").trim() : "";
+                    if (!directory.isEmpty()) squads.put(mod, directory.endsWith("/") ? directory : directory + "/");
+                    if (!textFiles.isEmpty()) texts.put(mod, textFiles);
+                    allies.forEach((leader, list) -> support.computeIfAbsent(leader, k -> new LinkedHashSet<>()).addAll(list));
+                    rules.forEach((id, profile) -> {
+                        if (profiles.putIfAbsent(id, profile) != null) Global.getLogger(ContentRegistry.class)
+                                .warn("[MechLib] Duplicate profile for " + id + " in " + mod + " / " + path + "; keeping first");
+                    });
+                    tags.addAll(wingTags);
+                    ids.addAll(wingIds);
+                } catch (IOException | JSONException | RuntimeException ex) {
+                    Global.getLogger(ContentRegistry.class).warn("[MechLib] Skipping provider " + mod + " in " + path + " (row " + (i+2) + ")", ex);
+                }
+            }
+            initialized = true;
+        } catch (IOException | JSONException ex) {
+            throw new IllegalStateException("[MechLib] Cannot read " + INDEX, ex);
+        }
+    }
+    private static List<String> strings(JSONObject data, String key) throws JSONException {
+        if (!data.has(key)) return List.of();
+        JSONArray values = data.getJSONArray(key);
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < values.length(); i++) {
+            Object raw = values.get(i);
+            if (!(raw instanceof String s) || s.isBlank()) throw new IllegalArgumentException(key + "[" + i + "] must be a non-empty string");
+            result.add(s.trim());
+        }
+        return List.copyOf(result);
+    }
+    public static Map<String, String> squadDirectories() { initialize(); return Collections.unmodifiableMap(squads); }
+    public static Map<String, List<String>> textFiles() { initialize(); return Collections.unmodifiableMap(texts); }
+    public static Set<String> wingTags() { initialize(); return Collections.unmodifiableSet(tags); }
+    public static Set<String> wingIds() { initialize(); return Collections.unmodifiableSet(ids); }
+    public static boolean supports(String leader, String ally) {
+        return support.containsKey(leader) && support.get(leader).contains(ally);
+    }
+    public static MechProfile profile(ShipAPI ship) {
+        if (profiles.isEmpty() || ship == null || ship.getHullSpec() == null) return MechProfile.DEFAULT;
+        return profiles.getOrDefault(ship.getHullSpec().getHullId(), MechProfile.DEFAULT);
+    }
+    public static void allowWing(String id) { ids.add(requireId(id)); }
+    public static void allowWingTag(String tag) { tags.add(requireId(tag)); }
+    private static String requireId(String id) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Missing wing id or tag");
+        return id.trim();
+    }
+}

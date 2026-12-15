@@ -1,0 +1,13 @@
+{
+  "displayName": "编队测试",
+  "hullId": "mechlib_example_leader",
+  "variantId": "mechlib_example_leader_Test",
+  "goalVariant": true,
+  "fluxVents": 5,
+  "fluxCapacitors": 5,
+  "hullMods": [
+    "Moci_CombatSquad",
+    "Moci_MechTurretMode"
+  ],
+  "weaponGroups": []
+}

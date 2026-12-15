@@ -1,0 +1,15 @@
+{
+  "wingIds": [
+    "talon_wing"
+  ],
+  "squadDirectory": "data/config/example/squads/",
+  "mechProfiles": {
+    "mechlib_example_leader": {
+      "collisionImmunity": true,
+      "explosionImmunity": true,
+      "landing": true,
+      "refitHull": 0.65,
+      "refitCrFloor": 0.4
+    }
+  }
+}

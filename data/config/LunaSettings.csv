@@ -1,0 +1,8 @@
+fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
+moci_combatSquadHeader,CombatSquad 机师系统,Header,CombatSquad 机师系统,,,,,CombatSquad
+Moci_enablePilotSystem,启用机师系统,Boolean,true,,是否启用CombatSquad机师系统。关闭后僚机将没有军官。,,,CombatSquad
+Moci_SquadRecallKey,编队集结键,Keycode,0,,作战小队队长机的子系统“编队集结”：打断全部僚机的当前行动并召回至本舰身旁，冷却 60 秒。保持未绑定（0）时由 MagicLib 自动分配子系统热键（见战斗 HUD 的“编队集结 [键]”）；设置后改用这里的键。下一场战斗生效。,,,CombatSquad
+Moci_useDynamicPilots,自定义作战小队,Boolean,true,,开启后允许为舰长军官建立并自定义专属作战小队；关闭后使用舰船配置中的默认小队，不创建军官专属编队。,,,CombatSquad
+moci_mechturretHeader,炮塔模式,Header,炮塔模式,,,,,机体设置
+Moci_MechTurretReleaseKey,炮塔模式释放键,Keycode,48,,炮塔模式的释放/禁止停靠按键（默认 B 键）。,,,机体设置
+Moci_MechTurretModeSwitchKey,炮塔模式切换键,Keycode,44,,玩家操控时在炮塔模式与整备模式之间切换的按键（默认 Z 键）。,,,机体设置

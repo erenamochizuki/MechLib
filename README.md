@@ -1,2 +1,39 @@
-# MechLib
-Starsector 0.98a 的机甲作战框架，提供碰撞、起降整备、炮塔模式、作战小队与航空中队管理。
+# MechLib 1.0.0
+
+适用于远行星号 0.98a。MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
+
+## 安装与存档
+
+1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
+2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。
+3. 只玩航空改装时，以上步骤已经足够。搭配 Moci 时使用本次拆分后配套的中文包，保留其原有前置。旧版 Moci 内含同名实现，请勿混用。
+4. 本版按新开档设计。改装型号、暂存僚机和管理情报属于存档内容，游玩期间请保留相关 Mod。升级前备份存档和 `saves/common`。本版没有提供旧型号库迁移或安全卸载工具。
+
+## 第一次改装原版联队
+
+在改装界面选择一艘有人驾驶、有可替换机库的航母。装上 0 OP 的“航空中队管理”，退出改装界面，打开情报中的“航空中队管理”。启用作战小队或其他扩展时，入口会合并为“编队与中队管理”。选择母舰和机库，调整战术插件，核对装配结果后应用。每个机库单独保存。
+
+- 船插已解锁，无需军官，不能永久内置。自动化舰船不能安装，内置联队不可编辑。
+- 集成的五项战术改装中，强化护盾、重型装甲属于防御组，扩展弹仓、扩展发射架、先进光学器件属于火力组。每组最多一项。原型和插件不匹配时会显示原因。
+- 默认只开放战术插件。接入的 Mod 可为特定联队开放武器换装。同一艘航母的机库可以拥有不同权限。提交前会检查原型、合法槽位、库存和花费。
+- 卸下管理船插并退出改装及市场界面后，系统会恢复舰上联队原型，退回额外投入的武器。货舱内的自定义 LPC 保留装配。
+
+## 接入机体的战斗操作
+
+- 机体可以从友军航母弹射，战斗中按结构、战备和弹药情况返航。选中可接纳的友舰，使用自动导航可以指定返航目标。整备中母舰发生异常时会中止或紧急释放。
+- 安装“炮塔模式”的机体可停靠友军空置的大型炮塔槽。可选四档主动程度。手动模式下选中友舰、用鼠标指定槽位并开启自动导航。默认 B 键释放或禁止停靠，Z 键在整备和炮塔之间切换。以游戏内提示及当前键位为准。
+- 已接入编队的队长机可携带两架默认僚机。打开管理页可以编组、指派及归还机体，训练机师并配置技能。集结键默认由 MagicLib 分配。
+
+## 使用与署名 / Use and attribution
+
+Moci 有权授权的原创代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。非商业 Mod 可以调用接口。分发代码或编译结果时，向接收者提供许可全文或官方链接，并保留 [NOTICE.md](NOTICE.md) 中的必需声明。中文说明也在该文件中。
+
+Original code that Moci can license is offered under [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial mods may use the APIs. When distributing covered code or binaries, provide the license text or its official URL and pass on the required notice in [NOTICE.md](NOTICE.md).
+
+[素材使用许可 / Asset terms](ASSET-LICENSE.md) · [作者署名 / Credits](CREDITS.md) · [第三方声明 / Third-party notices](THIRD-PARTY-NOTICES.md)
+
+## 更多资料
+
+- [作者接入指南](docs/接入指南.md)
+- [编译、测试与发布](docs/构建与验证.md)
+- [版本记录](CHANGES.md)
