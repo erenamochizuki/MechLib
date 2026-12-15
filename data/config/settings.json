@@ -1,0 +1,11 @@
+{
+  "plugins": {
+    "mechlibCombatSquad": "data.scripts.combatsquad.Moci_CombatSquadCombatPlugin"
+  },
+  "graphics": {
+    "mechlib": {
+      "turret_arrow": "graphics/fx/mechlib/turret_arrow.png",
+      "turret_circle": "graphics/fx/mechlib/turret_circle.png"
+    }
+  }
+}

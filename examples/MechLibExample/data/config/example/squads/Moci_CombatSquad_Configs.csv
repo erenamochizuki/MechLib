@@ -1,0 +1,2 @@
+leader_hull_id,wingman1_variant_id,wingman1_name,wingman1_level,wingman1_skills,wingman1_personality,wingman2_variant_id,wingman2_name,wingman2_level,wingman2_skills,wingman2_personality
+mechlib_example_leader,lasher_Standard,一号,3,helmsmanship;combat_endurance,aggressive,lasher_PD,二号,3,point_defense;combat_endurance,steady

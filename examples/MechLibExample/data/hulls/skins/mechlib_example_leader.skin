@@ -1,0 +1,16 @@
+{
+  "baseHullId": "lasher",
+  "skinHullId": "mechlib_example_leader",
+  "hullName": "机甲操作示例",
+  "descriptionId": "lasher",
+  "tech": "MechLib",
+  "tags": [
+    "no_dealer",
+    "no_sell"
+  ],
+  "builtInMods": [
+    "mechlib_mobile_suit",
+    "Moci_CaptainMachine"
+  ],
+  "ordnancePoints": 90
+}

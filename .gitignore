@@ -1,0 +1,11 @@
+/target/
+/jars/*.jar
+/releases/
+/lib/
+/lib97/
+/.idea/
+*.iml
+__pycache__/
+*.log
+/tests/flight/reports/
+/tests/flight/work-*/
