@@ -8,7 +8,7 @@ import java.util.*;
 /** Public application-level hooks. Never retain per-campaign objects in a provider. */
 public final class MechLibAPI {
     public static final String MOD_ID = "moci_mechlib";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.0";
     private static final Map<String, VariantReferenceProvider> providers = new LinkedHashMap<>();
     static { registerVariantProvider(MOD_ID, Moci_StoredWingmen::savedVariants); }
     private MechLibAPI() {}

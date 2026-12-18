@@ -1,0 +1,186 @@
+{
+  "MECHLIB_RX78": {
+    "hyperspaceJitterColor": [
+      100,
+      165,
+      255,
+      200
+    ],
+    "baseCampaignExplosionColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "baseCombatExplosionColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "combatExplosionNonFlashColorOverride": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "fighterRepairFlickerColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "fighterChipIconColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "weaponDisabledExplosionColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "shieldRingColor": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "shieldInnerColor": [
+      125,
+      125,
+      255,
+      75
+    ],
+    "fluxVentCoreColor": [
+      150,
+      50,
+      255,
+      100
+    ],
+    "fluxVentFringeColor": [
+      155,
+      200,
+      255,
+      200
+    ],
+    "fluxVentTextureSheet": "graphics/fx/nebula_colorless.png",
+    "fluxVentRadialTexture": "graphics/fx/radial_fx.png",
+    "engineLoopSet": "engine_loop",
+    "engineAccelerateSet": "engine_accelerate",
+    "empLoopSet": "emp_loop",
+    "fluxLoopSet": "flux_loop",
+    "ventFluxSet": "vent_flux",
+    "shieldBurnoutSet": "shield_burnout",
+    "shieldLowerSet": "shield_lower",
+    "shieldRaiseSet": "shield_raise",
+    "explosionShipSet": "explosion_ship",
+    "damageDecalSheet": "graphics/damage/damage_decal_sheet_base.png",
+    "damageDecalGlowSheet": "graphics/damage/damage_decal_sheet_glow.png",
+    "coversColorShiftAmount": 1,
+    "coversMatchShipBrightness": true,
+    "slotCoverSmallTurret": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverSmallHardpoint": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverMediumTurret": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverMediumHardpoint": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverLargeTurret": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverLargeHardpoint": "graphics/mechlib/rx78/fx/cover.png",
+    "dHullOverlayLight": "graphics/damage/dmod_overlay_hightech_light.png",
+    "dHullOverlayMedium": "graphics/damage/dmod_overlay_hightech_medium.png",
+    "dHullOverlayHeavy": "graphics/damage/dmod_overlay_hightech_heavy.png"
+  },
+  "MECHLIB_RX78_SHIELD": {
+    "hyperspaceJitterColor": [
+      100,
+      165,
+      255,
+      200
+    ],
+    "baseCampaignExplosionColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "baseCombatExplosionColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "combatExplosionNonFlashColorOverride": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "fighterRepairFlickerColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "fighterChipIconColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "weaponDisabledExplosionColor": [
+      100,
+      165,
+      255,
+      255
+    ],
+    "shieldRingColor": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "shieldInnerColor": [
+      125,
+      125,
+      255,
+      75
+    ],
+    "fluxVentCoreColor": [
+      214,
+      255,
+      223,
+      185
+    ],
+    "fluxVentFringeColor": [
+      116,
+      209,
+      154,
+      255
+    ],
+    "fluxVentTextureSheet": "graphics/mechlib/rx78/fx/nebula_colorless.png",
+    "fluxVentRadialTexture": "graphics/fx/radial_fx.png",
+    "engineLoopSet": "engine_loop",
+    "engineAccelerateSet": "engine_accelerate",
+    "empLoopSet": "emp_loop",
+    "fluxLoopSet": "flux_loop",
+    "ventFluxSet": "vent_flux",
+    "shieldBurnoutSet": "shield_burnout",
+    "shieldLowerSet": "shield_lower",
+    "shieldRaiseSet": "shield_raise",
+    "explosionShipSet": "explosion_ship",
+    "damageDecalSheet": "graphics/damage/damage_decal_sheet_base.png",
+    "damageDecalGlowSheet": "graphics/damage/damage_decal_sheet_glow.png",
+    "coversColorShiftAmount": 1,
+    "coversMatchShipBrightness": true,
+    "slotCoverSmallTurret": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverSmallHardpoint": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverMediumTurret": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverMediumHardpoint": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverLargeTurret": "graphics/mechlib/rx78/fx/cover.png",
+    "slotCoverLargeHardpoint": "graphics/mechlib/rx78/fx/cover.png",
+    "dHullOverlayLight": "graphics/damage/dmod_overlay_hightech_light.png",
+    "dHullOverlayMedium": "graphics/damage/dmod_overlay_hightech_medium.png",
+    "dHullOverlayHeavy": "graphics/damage/dmod_overlay_hightech_heavy.png"
+  }
+}

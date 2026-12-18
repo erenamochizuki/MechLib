@@ -1,0 +1,60 @@
+{
+  "id": "Gundam_RX_78_2_arm_left_gun_Sabre",
+  "specClass": "beam",
+  "type": "ENERGY",
+  "size": "MEDIUM",
+  "beamEffect": "org.moci.mechlib.example.rx78.weapons.Moci_Blade_BeamEffect",
+  "everyFrameEffect": "org.moci.mechlib.example.rx78.weapons.Moci_BladeEffectPlugin",
+  "collisionClass": "RAY_FIGHTER",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "turretSprite": "graphics/mechlib/rx78/arms/RX_78_2_arm_left_gun_Sabre.png",
+  "turretGlowSprite": "graphics/mechlib/rx78/arms/RX_78_2_arm_left_gun_Sabre_glow.png",
+  "hardpointSprite": "graphics/mechlib/rx78/arms/RX_78_2_arm_left_gun_Sabre.png",
+  "hardpointGlowSprite": "graphics/mechlib/rx78/arms/RX_78_2_arm_left_gun_Sabre_glow.png",
+  "glowColor": [
+    225,
+    100,
+    255,
+    255
+  ],
+  "hitGlowRadius": 0,
+  "turretOffsets": [
+    22,
+    -1
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointOffsets": [
+    34,
+    -1
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "beamFireOnlyOnFullCharge": true,
+  "fringeColor": [
+    125,
+    0,
+    155,
+    255
+  ],
+  "coreColor": [
+    255,
+    255,
+    255,
+    255
+  ],
+  "width": 15,
+  "textureType": "ROUGH",
+  "textureScrollSpeed": 128,
+  "pixelsPerTexel": 5,
+  "pierceSet": [
+    "PROJECTILE_FF",
+    "PROJECTILE_NO_FF",
+    "PROJECTILE_FIGHTER",
+    "MISSILE_FF",
+    "MISSILE_NO_FF"
+  ],
+  "fireSoundTwo": "mechlib_rx78_sabre"
+}

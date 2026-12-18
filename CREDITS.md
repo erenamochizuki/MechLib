@@ -13,3 +13,9 @@ Moci designed and developed MechLib and created the 11 original PNGs below. The 
 示例包 MechLibExample 由 Moci 编写，使用原版舰船和联队引用。示例的接入配置可按 [LICENSE](LICENSE) 改写。以上图片适用[素材使用许可](ASSET-LICENSE.md)。
 
 Moci wrote MechLibExample using references to game ships and wings. Its integration templates may be adapted under [LICENSE](LICENSE). The images above are subject to the [asset terms](ASSET-LICENSE.md).
+
+## RX-78-2 教学机 / Tutorial mech
+
+教学机由 Moci 船包的 `Moci_RX_78_2` 拆分适配。示例代码、任务与数据使用独立的命名空间。尾焰渲染器保留原文件中“魔法猫猫”的署名。机体、盾牌、武器、音效和任务图标的素材来源与使用边界见[第三方声明](THIRD-PARTY-NOTICES.md)及[素材许可](ASSET-LICENSE.md)。
+
+The tutorial adapts Moci ShipPack’s RX-78-2. Its exhaust renderer retains the original credit to 魔法猫猫. Code and art have separate terms. See the asset terms and third-party notices above.

@@ -14,11 +14,14 @@ from check_package import verify
 NOTICES = ('LICENSE', 'NOTICE.md', 'ASSET-LICENSE.md', 'CREDITS.md', 'THIRD-PARTY-NOTICES.md')
 
 
-def archive(source, name, extra=(), *, notices_from=ROOT):
+def archive(source, name, extra=(), *, notices_from=ROOT, output_dir=ROOT / 'releases'):
     info = json.loads((source / 'mod_info.json').read_text(encoding='utf-8-sig'))
-    destination = ROOT / 'releases' / (name + '-' + info['version'] + '.zip')
-    destination.parent.mkdir(exist_ok=True)
+    destination = output_dir / (name + '-' + info['version'] + '.zip')
+    destination.parent.mkdir(exist_ok=True, parents=True)
     files = [source / p for p in ['mod_info.json', *info.get('jars', []), *extra]]
+    if source == ROOT:
+        # Ship the example sources outside data/ so the game loads only the compiled plugins.
+        files.extend((source / 'src/org/moci/mechlib/example/rx78').rglob('*.java'))
     notices = [notices_from / filename for filename in NOTICES]
     for path in notices:
         if not path.is_file() or not path.read_text(encoding='utf-8-sig').strip():
@@ -42,12 +45,15 @@ def archive(source, name, extra=(), *, notices_from=ROOT):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--with-moci', action='store_true')
+    parser.add_argument('--output-dir', type=Path, default=ROOT / 'releases', help='Use a separate directory for preview builds')
     args = parser.parse_args()
     moci = ROOT.parent / 'Moci/MociShipPack' if args.with_moci else None
     verify(ROOT, moci)
-    packages = [archive(ROOT, 'MechLib', ['README.md', 'CHANGES.md', 'docs/接入指南.md', 'docs/构建与验证.md']),
-                archive(ROOT / 'examples/MechLibExample', 'MechLibExample', ['README.md'])]
+    docs = ['README.md', 'CHANGES.md', 'docs/接入指南.md', 'docs/构建与验证.md',
+            'docs/RX78.md', 'docs/RX78-parts.png']
+    packages = [archive(ROOT, 'MechLib', docs, output_dir=args.output_dir),
+                archive(ROOT / 'examples/MechLibExample', 'MechLibExample', ['README.md'], output_dir=args.output_dir)]
     if moci:
-        packages.append(archive(moci, 'MociShipPack', notices_from=moci.parent))
+        packages.append(archive(moci, 'MociShipPack', notices_from=moci.parent, output_dir=args.output_dir))
     sums = ''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name + '\n' for p in packages)
-    (ROOT / 'releases/SHA256SUMS.txt').write_text(sums, encoding='ascii')
+    (args.output_dir / 'SHA256SUMS.txt').write_text(sums, encoding='ascii')

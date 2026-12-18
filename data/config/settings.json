@@ -5,7 +5,11 @@
   "graphics": {
     "mechlib": {
       "turret_arrow": "graphics/fx/mechlib/turret_arrow.png",
-      "turret_circle": "graphics/fx/mechlib/turret_circle.png"
+      "turret_circle": "graphics/fx/mechlib/turret_circle.png",
+      "rx78_glow": "graphics/mechlib/rx78/fx/rx78_glow.png",
+      "rx78_outline": "graphics/mechlib/rx78/fx/rx78_outline.png",
+      "rx78_smoke": "graphics/mechlib/rx78/fx/rx78_smoke.png",
+      "rx78_blade_trail": "graphics/mechlib/rx78/fx/rx78_blade_trail.png"
     }
   }
 }

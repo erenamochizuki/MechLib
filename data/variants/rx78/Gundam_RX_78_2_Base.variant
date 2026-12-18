@@ -1,0 +1,44 @@
+{
+  "displayName": "基础",
+  "fluxCapacitors": 0,
+  "fluxVents": 0,
+  "goalVariant": false,
+  "hullId": "Gundam_RX_78_2",
+  "hullMods": [
+    "Gundam_RX_78_2_WeaponSwap_left_bazooka",
+    "Gundam_RX_78_2_WeaponSwap_right_rifle"
+  ],
+  "permaMods": [],
+  "sMods": [],
+  "suppressedMods": [],
+  "variantId": "Gundam_RX_78_2_Base",
+  "weaponGroups": [
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_L_SOURCE": "Gundam_RX_78_2_arm_left_gun_bazooka"
+      }
+    },
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "ARM_R_SOURCE": "Gundam_RX_78_2_arm_right_gun_rifle"
+      }
+    },
+    {
+      "autofire": true,
+      "mode": "LINKED",
+      "weapons": {
+        "HEAD_SOURCE": "Gundam_RX_78_2_head_vulcan"
+      }
+    }
+  ],
+  "wings": [],
+  "modules": [
+    {
+      "SHIELD_L": "Gundam_RX_78_2_SHIELD_L_Base"
+    }
+  ]
+}
