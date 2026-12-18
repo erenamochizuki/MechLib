@@ -1,0 +1,377 @@
+{
+  "hullName": "Gundam_RX_78_2",
+  "hullId": "Gundam_RX_78_2",
+  "hullSize": "FRIGATE",
+  "spriteName": "graphics/mechlib/rx78/body/RX_78_2_body.png",
+  "style": "MECHLIB_RX78",
+  "height": 26,
+  "width": 40,
+  "center": [
+    20,
+    13
+  ],
+  "collisionRadius": 30,
+  "shieldCenter": [
+    0,
+    0
+  ],
+  "shieldRadius": 30,
+  "viewOffset": 0,
+  "builtInMods": [
+    "Gundam_RX_78_2_Mobility",
+    "Gundam_RX_78_2_WeaponSwap",
+    "Gundam_RX_78_2_ShieldController",
+    "mechlib_mobile_suit",
+    "Gundam_RX_78_2_GNShield",
+    "Moci_CaptainMachine",
+    "fluxshunt",
+    "Gundam_RX_78_2_Tuning"
+  ],
+  "builtInWeapons": {
+    "ARM_L": "Gundam_RX_78_2_arm_left",
+    "ARM_R": "Gundam_RX_78_2_arm_right",
+    "BACKPACK": "Gundam_RX_78_2_backpack",
+    "BODY": "Gundam_RX_78_2_body",
+    "HEAD": "Gundam_RX_78_2_head",
+    "HEAD_SOURCE": "Gundam_RX_78_2_head_vulcan",
+    "LEGS": "Gundam_RX_78_2_legs",
+    "SHOULDER_L": "Gundam_RX_78_2_shoulder_left",
+    "SHOULDER_R": "Gundam_RX_78_2_shoulder_right"
+  },
+  "weaponSlots": [
+    {
+      "id": "LEGS",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 143,
+      "angle": 0,
+      "locations": [
+        7,
+        0
+      ]
+    },
+    {
+      "id": "ARM_L",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -1,
+        19
+      ],
+      "renderOrderMod": 1
+    },
+    {
+      "id": "ARM_R",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        -1,
+        -15
+      ],
+      "renderOrderMod": 1
+    },
+    {
+      "id": "SHOULDER_R",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -1,
+        -17
+      ],
+      "renderOrderMod": 4
+    },
+    {
+      "id": "SHOULDER_L",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -1,
+        17
+      ],
+      "renderOrderMod": 4
+    },
+    {
+      "id": "WING_R",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -19,
+        -25
+      ],
+      "renderOrderMod": 3
+    },
+    {
+      "id": "WING_L",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -19,
+        25
+      ],
+      "renderOrderMod": 3
+    },
+    {
+      "id": "HEAD",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 120,
+      "angle": 0,
+      "locations": [
+        1,
+        0
+      ],
+      "renderOrderMod": 5
+    },
+    {
+      "id": "BODY",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        0,
+        0
+      ],
+      "renderOrderMod": 3
+    },
+    {
+      "id": "ARM_L_SOURCE",
+      "size": "MEDIUM",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        -1,
+        19
+      ],
+      "renderOrderMod": 5
+    },
+    {
+      "id": "ARM_R_SOURCE",
+      "size": "MEDIUM",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        -1,
+        -15
+      ],
+      "renderOrderMod": 5
+    },
+    {
+      "id": "HEAD_SOURCE",
+      "size": "SMALL",
+      "type": "BUILT_IN",
+      "mount": "TURRET",
+      "arc": 120,
+      "angle": 0,
+      "locations": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "BACKPACK",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -11,
+        0
+      ],
+      "renderOrderMod": 5
+    },
+    {
+      "id": "SHIELD_L",
+      "size": "MEDIUM",
+      "type": "STATION_MODULE",
+      "mount": "TURRET",
+      "arc": 90,
+      "angle": 0,
+      "locations": [
+        -1,
+        19
+      ]
+    },
+    {
+      "id": "SHOULDERWEAPON_L",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -1.5,
+        31
+      ]
+    },
+    {
+      "id": "SHOULDERWEAPON_R",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -1.5,
+        -31
+      ]
+    },
+    {
+      "id": "SHOULDERWEAPON_L_SOURCE",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -1.5,
+        34
+      ]
+    },
+    {
+      "id": "SHOULDERWEAPON_R_SOURCE",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        -1.5,
+        -34
+      ]
+    },
+    {
+      "id": "HAT",
+      "size": "SMALL",
+      "type": "DECORATIVE",
+      "mount": "TURRET",
+      "arc": 360,
+      "angle": 0,
+      "locations": [
+        0,
+        0
+      ],
+      "renderOrderMod": 30
+    }
+  ],
+  "engineSlots": [
+    {
+      "location": [
+        -12,
+        5
+      ],
+      "length": 7,
+      "width": 2,
+      "angle": 180,
+      "contrailSize": 2,
+      "style": "HIGH_TECH"
+    },
+    {
+      "location": [
+        -12,
+        -5
+      ],
+      "length": 7,
+      "width": 2,
+      "angle": -180,
+      "contrailSize": 2,
+      "style": "HIGH_TECH"
+    },
+    {
+      "location": [
+        -12,
+        3.5
+      ],
+      "length": 7,
+      "width": 3,
+      "angle": 180,
+      "contrailSize": 3,
+      "style": "HIGH_TECH"
+    },
+    {
+      "location": [
+        -12,
+        -3.5
+      ],
+      "length": 7,
+      "width": 3,
+      "angle": -180,
+      "contrailSize": 3,
+      "style": "HIGH_TECH"
+    },
+    {
+      "location": [
+        -12,
+        5
+      ],
+      "length": 7,
+      "width": 2,
+      "angle": 153.5,
+      "contrailSize": 2,
+      "style": "HIGH_TECH"
+    },
+    {
+      "location": [
+        -12,
+        -5
+      ],
+      "length": 7,
+      "width": 2,
+      "angle": -153.5,
+      "contrailSize": 2,
+      "style": "HIGH_TECH"
+    }
+  ],
+  "bounds": [
+    -1,
+    19.5,
+    0.5,
+    19.5,
+    8.5,
+    9.5,
+    11.5,
+    3.5,
+    11.5,
+    -3.5,
+    8.5,
+    -9.5,
+    0.5,
+    -19.5,
+    -1,
+    -19.5,
+    -10.5,
+    -8.5,
+    -11.5,
+    -5.5,
+    -11.5,
+    5.5,
+    -10.5,
+    8.5
+  ]
+}

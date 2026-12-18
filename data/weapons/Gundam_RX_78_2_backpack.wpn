@@ -1,0 +1,57 @@
+{
+  "id": "Gundam_RX_78_2_backpack",
+  "specClass": "beam",
+  "type": "DECORATIVE",
+  "size": "SMALL",
+  "collisionClass": "RAY",
+  "collisionClassByFighter": "RAY_FIGHTER",
+  "everyFrameEffect": "org.moci.mechlib.example.rx78.motion.Moci_MechBackPackDecoWeaponEffect",
+  "turretSprite": "graphics/mechlib/rx78/backpack/RX_78_2_backpack_00.png",
+  "hardpointSprite": "graphics/mechlib/rx78/backpack/RX_78_2_backpack_00.png",
+  "numFrames": 4,
+  "frameRate": 0,
+  "glowColor": [
+    255,
+    255,
+    255,
+    255
+  ],
+  "hitGlowRadius": 0,
+  "turretOffsets": [
+    -1.5,
+    0
+  ],
+  "turretAngleOffsets": [
+    0
+  ],
+  "hardpointOffsets": [
+    16.5,
+    0
+  ],
+  "hardpointAngleOffsets": [
+    0
+  ],
+  "fringeColor": [
+    255,
+    0,
+    30,
+    255
+  ],
+  "coreColor": [
+    255,
+    10,
+    50,
+    155
+  ],
+  "width": 6,
+  "textureType": "SMOOTH",
+  "textureScrollSpeed": 128,
+  "pixelsPerTexel": 5,
+  "pierceSet": [
+    "PROJECTILE_FF",
+    "PROJECTILE_NO_FF",
+    "PROJECTILE_FIGHTER",
+    "MISSILE_FF",
+    "MISSILE_NO_FF"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "variantId": "Gundam_RX_78_2_SHIELD_L_Base",
+  "hullId": "Gundam_RX_78_2_SHIELD_L",
+  "displayName": "左臂实体盾",
+  "goalVariant": false,
+  "fluxCapacitors": 0,
+  "fluxVents": 0,
+  "quality": 1,
+  "permaMods": [],
+  "hullMods": [],
+  "weaponGroups": [],
+  "modules": [],
+  "wings": []
+}

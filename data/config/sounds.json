@@ -1,0 +1,36 @@
+{
+  "mechlib_rx78_sabre": [
+    {
+      "file": "sounds/mechlib/rx78/mechlib_rx78_sabre.ogg",
+      "pitch": 1.0,
+      "volume": 1.0
+    },
+    {
+      "file": "sounds/mechlib/rx78/mechlib_rx78_sabre.ogg",
+      "pitch": 0.98,
+      "volume": 0.98
+    },
+    {
+      "file": "sounds/mechlib/rx78/mechlib_rx78_sabre.ogg",
+      "pitch": 0.95,
+      "volume": 0.95
+    }
+  ],
+  "mechlib_rx78_sabre_hit": [
+    {
+      "file": "sounds/mechlib/rx78/mechlib_rx78_sabre_hit.ogg",
+      "pitch": 1.0,
+      "volume": 1.0
+    },
+    {
+      "file": "sounds/mechlib/rx78/mechlib_rx78_sabre_hit.ogg",
+      "pitch": 0.98,
+      "volume": 0.98
+    },
+    {
+      "file": "sounds/mechlib/rx78/mechlib_rx78_sabre_hit.ogg",
+      "pitch": 0.95,
+      "volume": 0.95
+    }
+  ]
+}

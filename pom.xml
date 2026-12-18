@@ -11,6 +11,7 @@
         <maven.compiler.release>17</maven.compiler.release>
         <mechlib.lib>${project.basedir}/../Moci/lib</mechlib.lib>
         <mechlib.lib97>${project.basedir}/../Moci/lib97</mechlib.lib97>
+        <mechlib.filmshield.jar>${project.basedir}/../Moci/Moci的贴膜盾前置/jars/FilmShield.jar</mechlib.filmshield.jar>
     </properties>
     <dependencies>
         <dependency>
@@ -64,6 +65,11 @@
         <dependency>
             <groupId>local.starsector</groupId><artifactId>Lunalib-Kotlin</artifactId><version>local</version>
             <scope>system</scope><systemPath>${mechlib.lib97}/Lunalib-Kotlin.jar</systemPath>
+        </dependency>
+        <!-- 仅编译 RX-78-2 示例的可选贴膜盾适配器，不把前置打进 MechLib.jar。 -->
+        <dependency>
+            <groupId>local.starsector</groupId><artifactId>FilmShield</artifactId><version>1.0.0</version>
+            <scope>system</scope><systemPath>${mechlib.filmshield.jar}</systemPath>
         </dependency>
     </dependencies>
     <build>

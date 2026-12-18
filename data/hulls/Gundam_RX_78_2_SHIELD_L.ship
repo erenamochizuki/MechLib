@@ -1,0 +1,63 @@
+{
+  "hullName": "Gundam_RX_78_2_SHIELD_L",
+  "hullId": "Gundam_RX_78_2_SHIELD_L",
+  "hullSize": "FRIGATE",
+  "spriteName": "graphics/mechlib/rx78/arms/RX_78_2_SHIELD_L.png",
+  "style": "MECHLIB_RX78_SHIELD",
+  "height": 64,
+  "width": 24,
+  "center": [
+    21,
+    31
+  ],
+  "collisionRadius": 34,
+  "shieldCenter": [
+    0,
+    0
+  ],
+  "shieldRadius": 34,
+  "viewOffset": 0,
+  "moduleAnchor": [
+    -9,
+    -2
+  ],
+  "builtInMods": [
+    "Moci_module_collision_controller",
+    "Gundam_RX_78_2_AntiBeam"
+  ],
+  "weaponSlots": [
+    {
+      "id": "WS0001",
+      "size": "SMALL",
+      "type": "SYSTEM",
+      "mount": "HARDPOINT",
+      "arc": 5,
+      "angle": 53,
+      "locations": [
+        9.5,
+        11.5
+      ]
+    }
+  ],
+  "engineSlots": [],
+  "bounds": [
+    32.5,
+    5.5,
+    28.5,
+    -1.5,
+    -6.5,
+    2.5,
+    -30.5,
+    11.5,
+    -29.5,
+    15.5,
+    -24.5,
+    20.5,
+    -12.5,
+    20.5,
+    9.5,
+    14.5,
+    25.5,
+    9.5
+  ]
+}
