@@ -2,8 +2,8 @@
   "id": "moci_mechlib",
   "name": "MechLib",
   "author": "Moci",
-  "version": "1.0.0",
-  "description": "机甲碰撞、起降整备、炮塔模式、作战小队及航空中队管理。可单独为普通航母提供舰载机战术改装。",
+  "version": "1.1.0",
+  "description": "机甲碰撞、起降整备、炮塔模式、作战小队及航空中队管理。可单独为普通航母提供舰载机战术改装。主菜单任务内置 RX-78-2 机甲试验场。",
   "gameVersion": "0.98",
   "dependencies": [
     {

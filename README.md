@@ -1,8 +1,10 @@
-# MechLib 1.0.0
+# MechLib 1.1.0
 
 适用于远行星号 0.98a。MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
 
 ## 安装与存档
+
+下载 [MechLib-1.1.0.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.1.0/MechLib-1.1.0.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。
