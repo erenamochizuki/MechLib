@@ -29,6 +29,7 @@ import data.hullmods.combatsquad.Moci_CustomWingmanManager;
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.scripts.util.Moci_AIRestoreUtil;
 import org.magiclib.subsystems.drones.PIDController;
+import org.moci.mechlib.api.CollisionAPI;
 
 public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
     // 与原版新建预设舰船时的初始 CR 一致。暂存舰船仍使用机师加成后的最大 CR。
@@ -541,7 +542,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
         logDeploymentInfo("僚机整备接入检查: "
                 + "hullId=" + getHullId(wingman)
                 + ", variantId=" + getVariantId(wingman)
-                + ", hasMobileSuits=" + (wingman.getVariant() != null && wingman.getVariant().hasHullMod("Moci_MobileSuits"))
+                + ", hasMobileSuits=" + CollisionAPI.isMobileSuit(wingman.getVariant())
                 + ", hasLandingSequence=" + (wingman.getVariant() != null && wingman.getVariant().hasHullMod("Moci_LandingSequence"))
                 + ", hasCombatSquad=" + (wingman.getVariant() != null && wingman.getVariant().hasHullMod("Moci_CombatSquad"))
                 + ", ai=" + (wingman.getShipAI() != null ? wingman.getShipAI().getClass().getSimpleName() : "null")

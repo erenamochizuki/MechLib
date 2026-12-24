@@ -1,0 +1,88 @@
+# MechLib unit API for Starsector 0.98a
+
+## Build and install
+
+The published 1.1.0 archive predates these APIs. Git tracks source and data. To build the development version, check out the revision containing this guide and use JDK 17 and Maven 3.8 or later.
+
+1. Check the JAR names in [pom.xml](../pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
+2. From the MechLib root, run the following command with your paths. If you already have the default sibling Moci project layout, `mvn clean package` is sufficient.
+
+```sh
+mvn clean package "-Dmechlib.lib=D:/dev/game-libs" "-Dmechlib.lib97=D:/dev/mod-libs" "-Dmechlib.filmshield.jar=D:/dev/FilmShield.jar"
+```
+
+3. Run `python package.py --output-dir releases/preview` and install the resulting MechLib folder with the game closed. Keep its JAR and data together. LazyLib and MagicLib are required at runtime. LunaLib and FilmShield are optional at runtime.
+4. Add `moci_mechlib` to your mod dependencies. Compile against `jars/MechLib.jar` and import `org.moci.mechlib.api.*`. Leave the library classes in MechLib's JAR.
+
+## Register units
+
+Create `data/config/mechlib/providers.csv` in your mod. If you already have a row, extend its JSON file. Replace `my_pack` with your mod ID.
+
+```csv
+modId,config
+my_pack,data/config/my_pack/units.json
+```
+
+These three sections are independent. The example uses a pilotable core with two flight modes and a third mode for docking. The frame carries it in the native station module slot named `CORE`.
+
+```json
+{
+  "mobileSuitHullmods": ["my_pack_suit"],
+  "transformProfiles": {
+    "my_pack_pilot": {
+      "initialMode": "soldier",
+      "dockingMode": "folded",
+      "turretMode": "soldier",
+      "modes": [
+        {"id": "soldier", "transitionTime": 0.4, "disabledSlots": ["WING"]},
+        {"id": "fighter", "transitionTime": 0.6, "disabledSlots": ["HAND"],
+         "statPercent": {"maxSpeed": 40, "maxTurnRate": -20}},
+        {"id": "folded", "disabledSlots": ["HAND", "WING"]}
+      ]
+    }
+  },
+  "compositeProfiles": {
+    "my_pack_frame": {
+      "moduleSlotId": "CORE",
+      "coreDependent": true,
+      "ejectHullFraction": 0.25,
+      "manualEject": true,
+      "allowRedock": true,
+      "coreDeploymentPoints": {"my_pack_pilot": 0, "my_pack_heavy": 4}
+    }
+  }
+}
+```
+
+Profiles match exact hull IDs. List skins separately. Java registration in `onApplicationLoad` is also available through `CollisionAPI.registerMobileSuitHullmod`, `TransformAPI.registerHull`, `CompositeUnitAPI.registerFrame` and `CompositeCampaignAPI.registerCore`.
+
+To inherit collision and landing behavior, point your hullmod script at `data.hullmods.mobilesuit.Moci_MobileSuitsIDcard` or extend it and override `advanceIdentityEffects`. Registering an ID alone grants recognition. The two original IDs remain registered. If several cards are installed, the first registered derived card owns shared updates, with `mechlib_mobile_suit` as the fallback. Use `CollisionAPI.isMobileSuit(variant)` for identity checks.
+
+## Control and animate
+
+Call ship methods on the combat thread. Subscribe once per ship. MechLib drives the timer and applies stats and firing restrictions. Your mod draws the sprites and handles input.
+
+```java
+TransformAPI.addListener(ship, (unit, from, to) -> unit.setCustomData("my_pack_pose", to));
+TransformAPI.setPolicy(ship, (unit, current, dt) ->
+        unit.getShipTarget() == null ? "fighter" : "soldier");
+boolean accepted = TransformAPI.requestMode(ship, "fighter");
+// Read these in your animation loop.
+String from = TransformAPI.getMode(ship);
+String to = TransformAPI.getTargetMode(ship);
+float progress = TransformAPI.getTransitionLevel(ship);
+```
+
+While transforming, the source mode stays current until progress reaches 1. At rest the target is null and progress is 1. Transition time belongs to the destination mode. Weapons must be enabled in both modes to fire during the transition. Java `ModeEffect` callbacks receive complementary weights for the two modes. Use the supplied modifier ID and remove it in `unapply`.
+
+Ordinary requests fail during another transition, overload, launch, landing, refit, docking or turret operation. A docking or turret lock snaps to its configured mode. Use `forceMode` for an external docking sequence. A configured lock takes precedence. A per-ship policy runs under AI control, including autopilot. Pass null to `setPolicy` to disable it.
+
+## Eject, return and swap
+
+Add a `STATION_MODULE` slot to the frame and assign the core variant in the frame's `modules` array. Give the core engines, weapons and a positive top speed. Either participant can be a mech. No identity card is required for transformation or separation.
+
+- Set `manualEject` and `allowRedock` to true to enable the two commands. Both default to false. `CompositeUnitAPI.eject(frame)` detaches the actual module and transfers player control if piloting the frame. A hull threshold or fatal hit can eject it automatically. A dependent frame stays idle while separated. An autonomous frame can keep fighting.
+- `getCore(frame)` and `getFrame(core)` track the original pair. Fly back to that same living frame within the sum of both collision radii plus 50 units, then call `requestRedock(core)`. A rejected request returns false immediately. Reattaching below the threshold will not cause a loop.
+- Register a `CompositeListener` with `CompositeUnitAPI.addListener` to receive `onEject`, `onRedock` and campaign `onCoreSwapped` events. Keep campaign and combat objects out of application-level fields.
+- For DP accounting add the built-in hullmod `mechlib_composite_frame` to the frame. Listed costs are flat additions before other DP multipliers. Include the starting core, using 0 if prepaid. Separation never charges DP again.
+- In an open market use `CompositeCampaignAPI.parkCore(key, variant)` for a detached loadout your mod owns. Consume your inventory item on success. Use a unique mod-prefixed key. `swapCore(frameMember, key)` exchanges it with the player's installed module at that market. `getParkedCores()` returns preview copies and `takeCore(key)` withdraws one loadout. Your mod owns the market UI, prices, officers and inventory. MechLib saves parked variants and tracks custom wing references across all markets. For your own storage, register a `VariantReferenceProvider` with `MechLibAPI.registerVariantProvider`.

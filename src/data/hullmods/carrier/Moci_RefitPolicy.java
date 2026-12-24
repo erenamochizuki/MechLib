@@ -6,6 +6,7 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 import data.scripts.combat.Moci_LaunchLifecycle;
 import org.moci.mechlib.core.ContentRegistry;
+import org.moci.mechlib.api.CompositeUnitAPI;
 import data.scripts.combatsquad.Moci_SquadRecallController;
 
 /**
@@ -130,7 +131,8 @@ public final class Moci_RefitPolicy {
     public static boolean canStartRefit(ShipAPI ship) {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (ship == null || engine == null || !ContentRegistry.profile(ship).landing() || !ship.isAlive() || ship.isHulk()
-                || !engine.isEntityInPlay(ship) || isWithdrawing(ship) || ship.isLanding() || ship.isLiftingOff()
+                || !engine.isEntityInPlay(ship) || CompositeUnitAPI.isControlRestricted(ship)
+                || isWithdrawing(ship) || ship.isLanding() || ship.isLiftingOff()
                 || Moci_LaunchLifecycle.isLaunching(ship) || Moci_SquadRecallController.isRecalling(ship)
                 || getBlockReason(ship) != BlockReason.NONE) {
             return false;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile only the turret tests and run them against an existing MechLib JAR."""
+"""Compile the turret and transformation tests and run them against an existing MechLib JAR."""
 import argparse
 import hashlib
 import os
@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 GAME_JARS = ('starfarer.api.jar', 'starfarer_obf.jar', 'fs.common_obf.jar', 'fs.sound_obf.jar',
              'lwjgl.jar', 'lwjgl_util.jar', 'log4j-1.2.9.jar', 'json.jar', 'LazyLib.jar', 'MagicLib.jar')
-MAIN = 'org.moci.mechlib.tests.turret.TurretRegression'
+SUITES = ('TurretRegression', 'TransformRegression')
 
 
 def main():
@@ -39,12 +39,14 @@ def main():
     cp = os.pathsep.join(map(str, dependencies))
     with TemporaryDirectory(prefix='mechlib-turret-') as tmp:
         # Keep the project source tree and any precompiled classes out of both searches.
-        sources = [str(HERE / file) for file in ('TurretFixture.java', 'TurretRegression.java')]
+        sources = [str(HERE / (name + '.java')) for name in ('TurretFixture', *SUITES)]
         subprocess.run([javac, '--release', '17', '-encoding', 'UTF-8', '-proc:none', '-implicit:none',
                         '-sourcepath', tmp, '-cp', cp, '-d', tmp, *sources], cwd=tmp, check=True)
         # Starsector 0.98a BasicShipAI's obfuscated class names require the game's verifier setting.
-        subprocess.run([java, '-Xverify:none', '-Djava.awt.headless=true', '-Dfile.encoding=UTF-8',
-                        '-cp', tmp + os.pathsep + cp, MAIN, str(jar)], cwd=tmp, check=True)
+        for suite in SUITES:
+            subprocess.run([java, '-Xverify:none', '-Djava.awt.headless=true', '-Dfile.encoding=UTF-8',
+                            '-cp', tmp + os.pathsep + cp, 'org.moci.mechlib.tests.turret.' + suite,
+                            str(jar)], cwd=tmp, check=True)
     if hashlib.sha256(jar.read_bytes()).hexdigest() != digest:
         raise SystemExit('The JAR changed during the run. Repeat with a stable build.')
 

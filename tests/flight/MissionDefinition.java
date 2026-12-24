@@ -4,6 +4,7 @@ import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
+import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.fleet.FleetGoal;
 import com.fs.starfarer.api.fleet.FleetMemberType;
 import com.fs.starfarer.api.input.InputEventAPI;
@@ -13,6 +14,7 @@ import com.fs.starfarer.title.TitleScreenState;
 import com.fs.starfarer.title.Object.L;
 import com.fs.starfarer.title.Object.Oo0O;
 import com.fs.state.AppDriver;
+import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.List;
@@ -23,6 +25,8 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
     static final String ID = "MechLib_Flight";
     static final String LEADER = "mechlib_example_leader_Test";
     static final String HOST = "mechlib_flight_astral";
+    static final String FRAME = "mechlib_flight_frame_Test";
+    static final String IDENTITY = "mechlib_flight_identity";
     static final String CONTROL = "atlas_Standard";
     static String run;
     static boolean armed;
@@ -35,10 +39,17 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
         api.addBriefingItem("Check squad, collision, docking and a full refit cycle.");
         api.addToFleet(FleetSide.PLAYER, HOST, FleetMemberType.SHIP, true);
         api.addToFleet(FleetSide.PLAYER, LEADER, FleetMemberType.SHIP, false);
+        api.addToFleet(FleetSide.PLAYER, FRAME, FleetMemberType.SHIP, false);
         api.addToFleet(FleetSide.ENEMY, CONTROL, FleetMemberType.SHIP, false);
         api.initMap(-6000f, 6000f, -10000f, 10000f);
         api.setBackgroundSpriteName("graphics/backgrounds/background5.jpg");
         api.addPlugin(new FlightCheck());
+    }
+
+    public static final class DerivedIdentity extends Moci_MobileSuitsIDcard {
+        @Override protected void advanceIdentityEffects(ShipAPI ship, float amount) {
+            ship.setCustomData(IDENTITY, true);
+        }
     }
 
     public static final class Title extends BaseEveryFrameCombatPlugin {

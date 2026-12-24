@@ -10,7 +10,10 @@ public final class MechLibAPI {
     public static final String MOD_ID = "moci_mechlib";
     public static final String VERSION = "1.1.0";
     private static final Map<String, VariantReferenceProvider> providers = new LinkedHashMap<>();
-    static { registerVariantProvider(MOD_ID, Moci_StoredWingmen::savedVariants); }
+    static {
+        registerVariantProvider(MOD_ID, Moci_StoredWingmen::savedVariants);
+        registerVariantProvider(MOD_ID + ".cores", CompositeCampaignAPI::savedVariants);
+    }
     private MechLibAPI() {}
 
     public static void registerPage(ManagementPageProvider provider) {

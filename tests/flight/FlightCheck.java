@@ -3,6 +3,7 @@ package data.missions.MechLib_Flight;
 import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.combat.CombatEngine;
 import com.fs.starfarer.combat.CombatState;
@@ -24,6 +25,21 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
     private static final String PROBE = "mechlib_flight_collision";
     private CombatEngineAPI engine;
     private ShipAPI pilot, host;
+    private ShipAPI frame, core;
+    private String framePhase = "start";
+    private float frameSince;
+    private int modeChanges, ejects, redocks;
+    private Vector2f ejectionPoint;
+    private boolean coreManeuvered;
+    private String coreTarget;
+    private final CompositeListener links = new CompositeListener() {
+        @Override public void onEject(ShipAPI parent, ShipAPI child) {
+            if (parent == frame && child == core) ejects++;
+        }
+        @Override public void onRedock(ShipAPI parent, ShipAPI child) {
+            if (parent == frame && child == core) redocks++;
+        }
+    };
     private List<ShipAPI> wingmen;
     private final JSONArray events = new JSONArray();
     private final Set<String> failures = new LinkedHashSet<>();
@@ -57,6 +73,7 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         engine.setDoNotEndCombat(true);
         host = spawn(0, HOST, 0, -1800, 90, false);
         pilot = spawn(0, LEADER, 0, -1150, 270, true);
+        frame = spawn(0, FRAME, 4000, -3800, 90, false);
         spawn(1, CONTROL, 0, 8500, 270, false);
         engine.setPlayerShipExternal(host);
         if (AppDriver.getInstance().getCurrentState() instanceof CombatState state) state.setAutopilot(false);
@@ -64,6 +81,8 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         check(HULL.equals(pilot.getHullSpec().getHullId()) && LEADER.equals(pilot.getVariant().getHullVariantId())
             && pilot != engine.getPlayerShip() && pilot.getShipAI() != null, "example-deployed");
         check(CollisionAPI.isMobileSuit(pilot.getVariant()) && !CollisionAPI.isMobileSuit(host.getVariant()), "identity");
+        check(IDENTITY.equals(CollisionAPI.getPrimaryMobileSuitHullmod(pilot.getVariant()))
+            && !pilot.getVariant().hasHullMod(CollisionAPI.MOBILE_SUIT_ID), "derived-identity");
         check(CombatSquadAPI.hasSquad(HULL) && EXPECTED.equals(CombatSquadAPI.getDefaultWingmanVariants(HULL))
             && EXPECTED.equals(CombatSquadAPI.getWingmanVariants(pilot)), "squad-provider");
         var profile = ContentRegistry.profile(pilot);
@@ -80,6 +99,13 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
             else if (!engine.isPaused() && amount > 0) {
                 time += amount;
                 if (!alive(pilot) || !alive(host)) throw new IllegalStateException("Lost leader or carrier");
+                if (time >= 1f && !framePhase.equals("done")) frameChecks();
+                if (ejectionPoint != null && alive(core) && core.getShipAI() != null && engine.getPlayerShip() != core) {
+                    var drive = core.getEngineController();
+                    coreManeuvered |= drive.isAccelerating() || drive.isAcceleratingBackwards() || drive.isDecelerating()
+                        || drive.isTurningLeft() || drive.isTurningRight() || drive.isStrafingLeft() || drive.isStrafingRight();
+                    if (core.getShipTarget() != null) coreTarget = core.getShipTarget().getId();
+                }
                 switch (phase) {
                     case "formation" -> formation();
                     case "dock" -> docking();
@@ -94,10 +120,124 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
             Global.getLogger(FlightCheck.class).error("[MECHLIB-FLIGHT] " + phase, e);
             done = true;
             try { publish(); } catch (Exception write) { Global.getLogger(FlightCheck.class).error("[MECHLIB-FLIGHT] report", write); }
+        } finally {
+            if (done) CompositeUnitAPI.removeListener(links);
         }
     }
 
     private boolean alive(ShipAPI ship) { return ship.isAlive() && !ship.isHulk() && engine.isEntityInPlay(ship); }
+
+    private boolean mounted() {
+        return core != null && alive(core) && core.getParentStation() == frame && core.getStationSlot() != null
+            && "CORE".equals(core.getStationSlot().getId()) && frame.getChildModulesCopy().contains(core)
+            && CompositeUnitAPI.getFrame(core) == frame && CompositeUnitAPI.getCore(frame) == core
+            && !CompositeUnitAPI.isEjected(frame);
+    }
+
+    private boolean independent() {
+        return alive(core) && core.getParentStation() == null && core.getStationSlot() == null
+            && !frame.getChildModulesCopy().contains(core) && core.getShipAI() != null && !core.controlsLocked();
+    }
+
+    private void nextFramePhase(String next) throws JSONException {
+        framePhase = next;
+        frameSince = time;
+        event("frame-" + next);
+    }
+
+    // Keep this cycle inside one combat callback so the unmanned carrier never gets a movement tick.
+    private void playerTransfer() throws JSONException {
+        try {
+            engine.setPlayerShipExternal(frame);
+            check(engine.getPlayerShip() == frame && CompositeUnitAPI.eject(frame)
+                && engine.getPlayerShip() == core && !core.controlsLocked(), "player-core");
+            event("player-core");
+            check(CompositeUnitAPI.requestRedock(core) && engine.getPlayerShip() == frame && mounted(),
+                "player-frame");
+            event("player-frame");
+        } finally {
+            engine.setPlayerShipExternal(host);
+            frame.setShipAI(null);
+            if (AppDriver.getInstance().getCurrentState() instanceof CombatState state) state.setAutopilot(false);
+        }
+        check(engine.getPlayerShip() == host && !engine.getCombatUI().isAutopilotOn(), "player-restored");
+        event("player-restored");
+    }
+
+    private void frameChecks() throws JSONException {
+        float elapsed = time - frameSince;
+        if (elapsed > 10f) throw new IllegalStateException("Frame check timed out in " + framePhase);
+        switch (framePhase) {
+            case "start" -> {
+                if (frame.isLiftingOff() || LandingAPI.isLaunching(frame)) return;
+                core = CompositeUnitAPI.getCore(frame);
+                check(CompositeUnitAPI.getProfile(frame.getHullSpec().getHullId()) != null
+                    && "soldier".equals(TransformAPI.getMode(frame)), "frame-config");
+                if (!mounted()) throw new IllegalStateException("No live CORE module on " + frame.getId());
+                check("lasher".equals(core.getHullSpec().getHullId()), "core-mounted");
+                var dp = frame.getMutableStats().getDynamic().getMod(Stats.DEPLOYMENT_POINTS_MOD);
+                check(CompositeCampaignAPI.getExtraDeploymentPoints(frame.getVariant()) == 2f
+                    && dp.getFlatBonus() == 2f, "core-dp");
+                CompositeUnitAPI.addListener(links);
+                playerTransfer();
+                TransformAPI.addListener(frame, (s, from, to) -> modeChanges++);
+                check(TransformAPI.requestMode(frame, "fighter") && TransformAPI.isTransforming(frame)
+                    && !TransformAPI.requestMode(frame, "soldier"), "transform-request");
+                nextFramePhase("transforming");
+            }
+            case "transforming" -> {
+                var speed = frame.getMutableStats().getMaxSpeed().getPercentStatMod("mechlib_transform_fighter");
+                if (TransformAPI.isTransforming(frame)) {
+                    float level = TransformAPI.getTransitionLevel(frame);
+                    if (level > 0f) check(level < 1f && "soldier".equals(TransformAPI.getMode(frame))
+                        && "fighter".equals(TransformAPI.getTargetMode(frame)) && speed != null
+                        && Math.abs(speed.value - 20f * level) < .01f, "transform-progress");
+                    return;
+                }
+                check("fighter".equals(TransformAPI.getMode(frame)) && TransformAPI.getTransitionLevel(frame) == 1f
+                    && speed != null && speed.value == 20f && modeChanges == 1, "transform-completed");
+                check(TransformAPI.requestMode(frame, "soldier") && "soldier".equals(TransformAPI.getMode(frame))
+                    && frame.getMutableStats().getMaxSpeed().getPercentStatMod("mechlib_transform_fighter") == null
+                    && modeChanges == 2, "transform-restored");
+                check(CompositeUnitAPI.eject(frame) && CompositeUnitAPI.isEjected(frame)
+                    && !CompositeUnitAPI.eject(frame), "core-eject");
+                nextFramePhase("separate");
+            }
+            case "separate" -> {
+                if (elapsed < .1f) return;
+                check(independent() && CompositeUnitAPI.getFrame(core) == frame
+                    && CompositeUnitAPI.isControlRestricted(frame), "core-independent");
+                check(CompositeUnitAPI.requestRedock(core) && !CompositeUnitAPI.requestRedock(core), "core-redock");
+                nextFramePhase("mounted");
+            }
+            case "mounted" -> {
+                if (elapsed < .2f) return;
+                check(mounted() && !CompositeUnitAPI.isControlRestricted(frame), "core-reattached");
+                frame.setHitpoints(.2f * frame.getMaxHitpoints());
+                nextFramePhase("threshold");
+            }
+            case "threshold" -> {
+                if (!CompositeUnitAPI.isEjected(frame)) return;
+                check(independent() && ejects == 3, "core-threshold-eject");
+                check(CompositeUnitAPI.requestRedock(core) && mounted(), "core-threshold-redock");
+                nextFramePhase("lethal");
+            }
+            case "lethal" -> {
+                if (elapsed < .2f) return;
+                check(mounted() && ejects == 3 && redocks == 3, "threshold-not-repeated");
+                engine.applyDamage(frame, frame.getLocation(), 1000000f, DamageType.OTHER, 0f, true, false, null);
+                ejectionPoint = new Vector2f(core.getLocation());
+                nextFramePhase("destroyed");
+            }
+            case "destroyed" -> {
+                if (elapsed < 3f) return;
+                check(!alive(frame), "frame-destroyed");
+                check(independent() && !CompositeUnitAPI.requestRedock(core), "core-survived");
+                check(ejects == 4 && redocks == 3, "core-event-count");
+                nextFramePhase("done");
+            }
+        }
+    }
 
     private boolean squadValid(List<ShipAPI> ships) {
         if (ships.size() != 2 || ships.get(0) == ships.get(1)) return false;
@@ -114,6 +254,7 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         var ships = CombatSquadAPI.getWingmen(pilot);
         if (time < 1f || (time < 10f && (ships.size() < 2 || pilot.getCollisionClass() != CollisionClass.FIGHTER))) return;
         wingmen = ships;
+        check(Boolean.TRUE.equals(pilot.getCustomData().get(IDENTITY)), "derived-effect");
         check(squadValid(ships), "two-live-wingmen");
         check(pilot.getCollisionClass() == CollisionClass.FIGHTER && CollisionAPI.getDefaultCollision(pilot) != null, "fighter-collision");
         try {
@@ -133,6 +274,8 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         if (MechTurretAPI.isDocked(pilot) && MechTurretAPI.getHost(pilot) == host) {
             if (dockedAt < 0) { dockedAt = time; event("docked"); }
             if (time - dockedAt < .5f) return;
+            check("soldier".equals(TransformAPI.getMode(pilot)) && !TransformAPI.requestMode(pilot, "fighter"),
+                "turret-mode-lock");
             var slot = host.getHullSpec().getWeaponSlotAPI("WS 011");
             var pos = slot.computePosition(host);
             float dx = pos.x - pilot.getLocation().x, dy = pos.y - pilot.getLocation().y;
@@ -147,6 +290,7 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
             && MechTurretAPI.getHost(pilot) == null && !pilot.hasTag(Moci_MechTurretAI.DOCK_TAG)
             && !MechTurretAPI.release(pilot) && Moci_MechTurretAI.canUseAsTurretHost(pilot, host), "turret-released");
         event("turret-released");
+        check(TransformAPI.requestMode(pilot, "fighter"), "turret-mode-unlocked");
         // Set up damage only after deployment and turret release. The production AI flies the entire return.
         pilot.setHitpoints(pilot.getMaxHitpoints() * .68f);
         check(!Moci_LandingSequence.shouldTriggerRefit(pilot), "above-return-threshold");
@@ -181,6 +325,8 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
             case "APPROACHING" -> checks.add("approach");
             case "REPAIRING" -> {
                 repaired = true;
+                check("soldier".equals(TransformAPI.getMode(pilot)) && !TransformAPI.requestMode(pilot, "fighter"),
+                    "refit-mode-lock");
                 var bays = Moci_RepairBayScript.getInstance(host);
                 check(bays != null && bays.getBay(tracker.getBay()).isOccupied(), "berth-occupied");
                 check(Boolean.TRUE.equals(pilot.getCustomData().get(Moci_RepairBayScript.LANDING_ANIM_FINISHED_KEY)), "landed");
@@ -205,11 +351,12 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
             && !LandingAPI.isLaunching(pilot) && !LandingAPI.isRefitting(pilot) && !pilot.isLanding() && !pilot.isLiftingOff();
         if (time - completedAt < .25f) return;
         check(free, "berth-reusable");
-        if (time - completedAt < 4f) return;
+        if (time - completedAt < 4f || !framePhase.equals("done")) return;
         check(LandingAPI.canRefit(pilot) && pilot.getShipAI() != null && pilot.getHullLevel() > .95f
             && pilot.getCollisionClass() == CollisionClass.FIGHTER, "recovered");
         var after = CombatSquadAPI.getWingmen(pilot);
         check(squadValid(after) && wingmen.equals(after), "same-wingmen-after-launch");
+        check(independent() && engine.getPlayerShip() != core, "core-ai-alive");
         event("release-checked");
         done = true;
     }
@@ -219,6 +366,13 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
     }
     private JSONObject sample() throws JSONException {
         var data = new JSONObject().put("seconds", time).put("phase", phase);
+        data.put("framePhase", framePhase).put("ejects", ejects).put("redocks", redocks).put("modeChanges", modeChanges);
+        if (engine.getPlayerShip() != null) data.put("player", engine.getPlayerShip().getId());
+        if (frame != null) data.put("frame", frame.getId()).put("frameAlive", alive(frame)).put("mode", TransformAPI.getMode(frame));
+        if (core != null) data.put("core", core.getId()).put("coreAlive", alive(core))
+            .put("coreAI", core.getShipAI() != null).put("coreParent", core.getParentStation() == frame);
+        if (ejectionPoint != null) data.put("coreManeuvered", coreManeuvered).put("coreTarget", coreTarget)
+            .put("coreDisplacement", Vector2f.sub(core.getLocation(), ejectionPoint, null).length());
         if (pilot == null) return data;
         var tracker = Moci_MobileSuitRepairTracker.get(pilot);
         var bays = Moci_RepairBayScript.getInstance(host);

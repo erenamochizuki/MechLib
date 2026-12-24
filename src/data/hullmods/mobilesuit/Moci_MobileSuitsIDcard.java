@@ -88,15 +88,19 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 		return value instanceof Number mult ? mult.floatValue() : 1f;
 	}
 
-	// 误装两张身份卡时仅由本体适配类推进起降、碰撞和监听器，避免重复 advance。
+	// 旧调用方可能直接构造脚本而跳过 init。只在这种情况下使用创建回调传入的 ID。
+	private String directHullmodId;
+
 	private boolean isSecondaryIdentity(ShipAPI ship) {
-		return getClass() == Moci_MobileSuitsIDcard.class && ship.getVariant() != null
-				&& ship.getVariant().hasHullMod(CollisionAPI.MOBILE_SUIT_ID)
-				&& ship.getVariant().hasHullMod(CollisionAPI.MOCI_MOBILE_SUIT_ID);
+		String identity = spec == null ? directHullmodId : spec.getId();
+		if (identity == null) return false;
+		String primary = CollisionAPI.getPrimaryMobileSuitHullmod(ship.getVariant());
+		return primary != null && !primary.equals(identity);
 	}
 
 	@Override
 	public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
+		if (spec == null) directHullmodId = id;
 		if (ship == null || isSecondaryIdentity(ship) || shouldDisableAllEffects(ship.getMutableStats())) return;
 
 		collisionManager.initializeDefaultCollision(ship);

@@ -49,6 +49,7 @@ final class TurretFixture {
         Global.setCombatEngine(fake(CombatEngineAPI.class, (n, a) -> switch (n) {
             case "getShips" -> ships;
             case "getPlayerShip" -> player;
+            case "isUIAutopilotOn" -> !autopilot; // RC8 inverts CombatUIAPI.isAutopilotOn().
             case "getCombatUI" -> ui;
             case "isPaused" -> paused;
             case "getCustomData" -> engineData;
@@ -109,17 +110,22 @@ final class TurretFixture {
         final Vector2f position = new Vector2f();
         final StatBonus ballistic = new StatBonus();
         final StatBonus energy = new StatBonus();
+        final MutableStat speed = new MutableStat(100f);
         float hull = 1f;
         float deploymentHull = 1f;
         int decks;
         int aiWrites;
         int launches;
         boolean liftingOff;
+        boolean landing;
+        boolean overloaded;
         boolean phased;
         boolean controlsLocked;
         CollisionClass collision = CollisionClass.SHIP;
         ShipAIPlugin ai = fake(ShipAIPlugin.class, (n, a) -> null);
         ShipAPI target;
+        ShipAPI parent;
+        WeaponSlotAPI stationSlot;
 
         Hull(String id, ShipAPI.HullSize size) {
             var turret = fake(WeaponSlotAPI.class, (n, a) -> switch (n) {
@@ -152,14 +158,17 @@ final class TurretFixture {
             var stats = fake(MutableShipStatsAPI.class, (n, a) -> switch (n) {
                 case "getBallisticWeaponRangeBonus" -> ballistic;
                 case "getEnergyWeaponRangeBonus" -> energy;
+                case "getMaxSpeed" -> speed;
                 default -> null;
             });
-            var flux = fake(FluxTrackerAPI.class, (n, a) -> null);
+            var flux = fake(FluxTrackerAPI.class, (n, a) -> n.equals("isOverloaded") ? overloaded : null);
             var engines = fake(ShipEngineControllerAPI.class, (n, a) -> null);
             api = fake(ShipAPI.class, (n, a) -> switch (n) {
                 case "getName", "getId" -> id;
                 case "getHullSize" -> size;
                 case "getHullSpec" -> spec;
+                case "getParentStation" -> parent;
+                case "getStationSlot" -> stationSlot;
                 case "getVariant" -> variant;
                 case "getMutableStats" -> stats;
                 case "getEngineController" -> engines;
@@ -179,6 +188,7 @@ final class TurretFixture {
                 case "getAllWeapons" -> weapons;
                 case "isAlive" -> hull > 0f;
                 case "isLiftingOff" -> liftingOff;
+                case "isLanding" -> landing;
                 case "setAnimatedLaunch" -> launches++;
                 case "isPhased" -> phased;
                 case "setPhased" -> phased = (boolean) a[0];

@@ -1,18 +1,25 @@
 package org.moci.mechlib.tests;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.ModManagerAPI;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.loading.DamagingExplosionSpec;
+import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.util.DynamicStatsAPI;
+import data.hullmods.carrier.Moci_LandingSequence;
 import data.hullmods.carrier.Moci_RefitPolicy;
+import data.hullmods.mechturret.Moci_MechTurretMode;
 import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 import data.hullmods.module.Moci_ModuleCollisionSync;
 import data.scripts.combat.Moci_CollisionStateManager;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.moci.mechlib.api.CollisionAPI;
+import org.moci.mechlib.core.ContentRegistry;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -38,16 +45,92 @@ public final class CollisionRegression {
         }
         check(CollisionRegression.class.getResource("/data/hullmods/mobilesuit/adapter/Moci_MobileSuitsIDcard.class") == null,
                 "Moci adapter must be absent from the standalone test");
-        Global.setSettings(proxy(SettingsAPI.class, (p, m, a) ->
-                m.getName().equals("loadText") ? "{}" : empty(m.getReturnType())));
+        Global.setSettings(proxy(SettingsAPI.class, (p, m, a) -> switch (m.getName()) {
+            case "loadText" -> "{}";
+            case "getMergedSpreadsheetData" -> new JSONArray()
+                    .put(new JSONObject().put("modId", "test_pack").put("config", "test.json"));
+            case "getModManager" -> proxy(ModManagerAPI.class, (mod, method, args2) ->
+                    method.getName().equals("isModEnabled") ? "test_pack".equals(args2[0]) : empty(method.getReturnType()));
+            case "loadJSON" -> new JSONObject().put("mobileSuitHullmods", new JSONArray().put("test_from_json"));
+            default -> empty(m.getReturnType());
+        }));
         Global.setCombatEngine(null);
         // BaseLogisticsHullMod reads Global settings during class initialization.
         card = new Moci_MobileSuitsIDcard();
+        card.init(spec(ID));
+        registeredIdentities();
         genericIdentity();
         landingDelegation();
         moduleLifecycle();
         advancedRules();
         System.out.println("CollisionRegression: " + checks + " checks passed");
+    }
+
+    private static HullModSpecAPI spec(String id) {
+        return proxy(HullModSpecAPI.class, (p, m, a) -> m.getName().equals("getId") ? id : empty(m.getReturnType()));
+    }
+
+    private static void registeredIdentities() {
+        Ship model = new Ship();
+        String first = "Moci_SpecializedMobileArmour", second = "test_from_json";
+        model.mods.add(first);
+        check(!CollisionAPI.isMobileSuit(model.variant), "unregistered identity must not match");
+        CollisionAPI.registerMobileSuitHullmod(" " + first + " ");
+        check(CollisionAPI.isMobileSuit(model.variant) && Moci_MobileSuitsIDcard.inheritsFrigateRules(model.ship),
+                "Java identity grants light module rules");
+        check(new Moci_MechTurretMode().isApplicableToShip(model.ship)
+                && new Moci_LandingSequence().isApplicableToShip(model.ship), "third-party turret and landing eligibility");
+        model.mods.remove(first);
+        model.mods.add(second);
+        ContentRegistry.initialize();
+        check(CollisionAPI.isMobileSuit(model.variant), "provider JSON identity");
+        CollisionAPI.registerMobileSuitHullmod(first);
+        model.mods.addAll(List.of(ID, first));
+        check(first.equals(CollisionAPI.getPrimaryMobileSuitHullmod(model.variant)),
+                "first derived identity wins even after duplicate registration");
+
+        // Some integrations construct the effects themselves and call the creation callback without init.
+        var directOwner = new Moci_MobileSuitsIDcard();
+        var directSecondary = new Moci_MobileSuitsIDcard();
+        Ship direct = new Ship();
+        direct.mods.addAll(List.of(first, second));
+        directSecondary.applyEffectsAfterShipCreation(direct.ship, second);
+        check(direct.listeners.isEmpty(), "direct secondary skips setup without spec");
+        directOwner.applyEffectsAfterShipCreation(direct.ship, first);
+        directSecondary.advanceInCombat(direct.ship, .1f);
+        directOwner.advanceInCombat(direct.ship, .1f);
+        check(direct.moduleSyncs == 1 && direct.listeners.size() == 1, "direct creation id selects the same owner");
+
+        class DerivedCard extends Moci_MobileSuitsIDcard {
+            int advances;
+            DerivedCard(String id) { init(spec(id)); }
+            @Override protected void advanceIdentityEffects(ShipAPI ship, float amount) { advances++; }
+        }
+        DerivedCard owner = new DerivedCard(first), other = new DerivedCard(second);
+        other.applyEffectsAfterShipCreation(model.ship, second);
+        card.applyEffectsAfterShipCreation(model.ship, ID);
+        check(model.listeners.isEmpty() && CollisionAPI.getDefaultCollision(model.ship) == null,
+                "secondary identities skip all setup");
+        owner.applyEffectsAfterShipCreation(model.ship, first);
+        check(model.listeners.size() == 1 && CollisionAPI.getDefaultCollision(model.ship) == CollisionClass.FIGHTER,
+                "owner initializes collision and protection once");
+        int[] attempts = {0};
+        Global.setCombatEngine(proxy(CombatEngineAPI.class, (p, m, a) -> {
+            if (m.getName().equals("isPaused")) { attempts[0]++; return true; }
+            return empty(m.getReturnType());
+        }));
+        try {
+            owner.advanceInCombat(model.ship, 0.1f);
+            other.advanceInCombat(model.ship, 0.1f);
+            model.advance();
+            check(attempts[0] == 1 && model.moduleSyncs == 1 && owner.advances == 1 && other.advances == 0,
+                    "only the primary identity runs landing, collision sync and derived effects");
+            model.mods.add("Moci_MobileSuits");
+            check("Moci_MobileSuits".equals(CollisionAPI.getPrimaryMobileSuitHullmod(model.variant)),
+                    "original Moci identity keeps priority");
+        } finally {
+            Global.setCombatEngine(null);
+        }
     }
 
     private static void genericIdentity() {
@@ -195,6 +278,7 @@ public final class CollisionRegression {
         WeaponSlotAPI slot;
         CollisionClass collision = CollisionClass.SHIP;
         boolean alive = true, converted, overloaded, flamedOut;
+        int moduleSyncs;
         float hp = 100f, alpha = 0.65f;
 
         final ShipVariantAPI variant = proxy(ShipVariantAPI.class, (p, m, a) -> switch (m.getName()) {
@@ -236,7 +320,7 @@ public final class CollisionRegression {
             case "removeCustomData" -> data.remove(a[0]);
             case "getFluxTracker" -> flux;
             case "getEngineController" -> engines;
-            case "getChildModulesCopy" -> children;
+            case "getChildModulesCopy" -> { moduleSyncs++; yield children; }
             case "isStationModule" -> parent != null;
             case "getParentStation" -> parent;
             case "getStationSlot" -> slot;

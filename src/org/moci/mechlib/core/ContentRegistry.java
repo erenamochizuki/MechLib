@@ -2,6 +2,7 @@ package org.moci.mechlib.core;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
+import org.moci.mechlib.api.CollisionAPI;
 import org.moci.mechlib.api.MechProfile;
 import com.fs.starfarer.api.SettingsAPI;
 import org.json.JSONArray;
@@ -39,6 +40,9 @@ public final class ContentRegistry {
                     List<String> wingTags = strings(data, "wingTags");
                     List<String> wingIds = strings(data, "wingIds");
                     List<String> textFiles = strings(data, "textFiles");
+                    List<String> mobileSuitHullmods = strings(data, "mobileSuitHullmods");
+                    var transforms = TransformRuntime.parse(data);
+                    var frames = CompositeConfig.parse(data);
                     Map<String, MechProfile> rules = new LinkedHashMap<>();
                     if (data.has("mechProfiles")) {
                         JSONObject entries = data.getJSONObject("mechProfiles");
@@ -68,6 +72,9 @@ public final class ContentRegistry {
                     });
                     tags.addAll(wingTags);
                     ids.addAll(wingIds);
+                    mobileSuitHullmods.forEach(CollisionAPI::registerMobileSuitHullmod);
+                    TransformRuntime.register(transforms, mod);
+                    frames.forEach((hull, config) -> config.register(hull, mod));
                 } catch (IOException | JSONException | RuntimeException ex) {
                     Global.getLogger(ContentRegistry.class).warn("[MechLib] Skipping provider " + mod + " in " + path + " (row " + (i+2) + ")", ex);
                 }
@@ -102,7 +109,7 @@ public final class ContentRegistry {
     public static void allowWing(String id) { ids.add(requireId(id)); }
     public static void allowWingTag(String tag) { tags.add(requireId(tag)); }
     private static String requireId(String id) {
-        if (id == null || id.isBlank()) throw new IllegalArgumentException("Missing wing id or tag");
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Missing content id or tag");
         return id.trim();
     }
 }

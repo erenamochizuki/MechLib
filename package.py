@@ -50,7 +50,7 @@ if __name__ == '__main__':
     moci = ROOT.parent / 'Moci/MociShipPack' if args.with_moci else None
     verify(ROOT, moci)
     docs = ['README.md', 'CHANGES.md', 'docs/接入指南.md', 'docs/构建与验证.md',
-            'docs/RX78.md', 'docs/RX78-parts.png']
+            'docs/变形.md', 'docs/复合机.md', 'docs/Unit-API.md', 'docs/RX78.md', 'docs/RX78-parts.png']
     packages = [archive(ROOT, 'MechLib', docs, output_dir=args.output_dir),
                 archive(ROOT / 'examples/MechLibExample', 'MechLibExample', ['README.md'], output_dir=args.output_dir)]
     if moci:
