@@ -1,6 +1,6 @@
 # MechLib 版本记录
 
-## 2026-12-24 · 开发版 / Unreleased · Starsector 0.98a
+## MechLib 1.2.0 · Starsector 0.98a
 
 ### 大气层适性与浮游兵器 / Atmospheric adaptation and funnel weapons
 
@@ -13,7 +13,7 @@
 
 感谢两位作者提出建议！本次新增了第三方机动兵器身份注册、[多模式变形](docs/变形.md)和[复合机](docs/复合机.md)。三项功能可以独立使用，原有机体无需改装。
 
-**试用前请先更新库。** 已发布的 1.1.0 包没有这些接口。Git 仓库提供源码，请按[构建说明](docs/构建与验证.md)用 JDK 17 执行 `mvn clean package`，用同一版的 `jars/MechLib.jar` 和 `data/` 更新 MechLib。船包在 `mod_info.json` 中声明依赖 `moci_mechlib`，编译时引用这份 JAR。
+**请先安装 [MechLib 1.2.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.2.0)。** 请一起更新 `jars/MechLib.jar` 和 `data/`。从源码编译请参阅[构建说明](docs/构建与验证.md)。船包在 `mod_info.json` 中声明依赖 `moci_mechlib`，编译时引用这份 JAR。
 
 ### 第三方身份船插怎么接入
 
@@ -35,7 +35,7 @@ CollisionAPI.registerMobileSuitHullmod("Moci_SpecializedMobileArmour");
 
 ### How to add transforming and composite units
 
-Thanks for the API sketches! Both systems are available in this development branch. The published 1.1.0 ZIP predates them. [Build from source](docs/Unit-API.md#build-and-install) and install the matching JAR and data together. The [English guide](docs/Unit-API.md#register-units) includes a complete example with a three-mode pilot and a detachable frame.
+Thanks for the API sketches! Both systems are available in [MechLib 1.2.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.2.0). Install the matching JAR and data together. The [English guide](docs/Unit-API.md#register-units) includes a complete example with a three-mode pilot and a detachable frame.
 
 1. **Register your hulls.** Add your mod's row to `data/config/mechlib/providers.csv`. In the referenced JSON, key `transformProfiles` and `compositeProfiles` by exact hull ID. Java users can call `TransformAPI.registerHull` and `CompositeUnitAPI.registerFrame` in `onApplicationLoad()`. Neither feature requires a mobile suit identity card.
 2. **Transform.** Define each mode's transition time, stat changes and disabled weapon slots. Call `TransformAPI.requestMode(ship, "fighter")`. Drive your animation with `getMode`, `getTargetMode` and `getTransitionLevel` (0–1). Use `addListener` for mode changes and `setPolicy` to replace AI decisions. Landing, refitting, overload and an active transition block normal requests. Set `dockingMode` and `turretMode` to lock the pose during those operations.

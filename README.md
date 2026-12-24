@@ -1,14 +1,18 @@
-# MechLib 1.1.0
+# MechLib 1.2.0
 
 适用于远行星号 0.98a。MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
 
+## 1.2.0 船包接入
+
+开发者可注册第三方身份、变形模式和复合机，按来源调整大气层机动惩罚及浮游兵器的伤害和射程。这些能力由接入的船包或战斗插件启用。详见[版本记录](CHANGES.md)、[中文接入指南](docs/接入指南.md)和 [English API guide](docs/Unit-API.md)。
+
 ## 安装与存档
 
-下载 [MechLib-1.1.0.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.1.0/MechLib-1.1.0.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
+下载 [MechLib-1.2.0.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.2.0/MechLib-1.2.0.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。
-3. 只玩航空改装时，以上步骤已经足够。搭配 Moci 时使用本次拆分后配套的中文包，保留其原有前置。旧版 Moci 内含同名实现，请勿混用。
+3. 只玩航空改装时，以上步骤已经足够。搭配 Moci 时可使用 [MociShipPack 3.1.0 中文包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/v3.1.0)，保留其原有前置。旧版 Moci 内含同名实现，请勿混用。
 4. 本版按新开档设计。改装型号、暂存僚机和管理情报属于存档内容，游玩期间请保留相关 Mod。升级前备份存档和 `saves/common`。本版没有提供旧型号库迁移或安全卸载工具。
 
 ## 试驾 RX-78-2

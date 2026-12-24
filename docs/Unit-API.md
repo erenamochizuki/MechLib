@@ -4,9 +4,9 @@ See [atmospheric adaptation and the ArmaA integration example](Atmosphere.md#eng
 
 ## Build and install
 
-The published 1.1.0 archive predates these APIs. Git tracks source and data. To build the development version, check out the revision containing this guide and use JDK 17 and Maven 3.8 or later.
+Download [MechLib-1.2.0.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.2.0/MechLib-1.2.0.zip) and install the JAR and data together. If using the release archive, skip to step 4. To build from source, use JDK 17 and Maven 3.8 or later.
 
-1. Check the JAR names in [pom.xml](../pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
+1. Check the JAR names in [pom.xml](https://github.com/erenamochizuki/MechLib/blob/v1.2.0/pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
 2. From the MechLib root, run the following command with your paths. If you already have the default sibling Moci project layout, `mvn clean package` is sufficient.
 
 ```sh

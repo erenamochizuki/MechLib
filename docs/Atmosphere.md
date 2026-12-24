@@ -2,7 +2,7 @@
 
 [English](#english) · [作者接入指南](接入指南.md) · [Unit API](Unit-API.md)
 
-MechLib 提供适性查询和可选的机动减益函数。大气战插件决定生效区域、时机和倍率。仅安装 MechLib 或登记适性不会改变战斗数值。以下示例需要包含 `org.moci.mechlib.api.AtmosphereAPI` 的新版 MechLib，1.1.0 尚未提供此接口。
+MechLib 提供适性查询和可选的机动减益函数。大气战插件决定生效区域、时机和倍率。仅安装 MechLib 或登记适性不会改变战斗数值。MechLib 1.2.0 起提供 `org.moci.mechlib.api.AtmosphereAPI`。
 
 ## 船包登记
 
@@ -53,7 +53,7 @@ AtmosphereAPI.registerHullTag("my_pack_atmospheric");
 
 ## English
 
-MechLib exposes an adaptation query and an optional helper for maneuver penalties. The battle plugin decides when and where to apply them. Registering an adaptation rule has no automatic effect on stats. Use a MechLib build containing `org.moci.mechlib.api.AtmosphereAPI`. The released 1.1.0 build predates this API.
+MechLib exposes an adaptation query and an optional helper for maneuver penalties. The battle plugin decides when and where to apply them. Registering an adaptation rule has no automatic effect on stats. Use MechLib 1.2.0 or later for `org.moci.mechlib.api.AtmosphereAPI`.
 
 ### Content packs
 

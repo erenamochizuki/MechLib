@@ -2,7 +2,7 @@
 
 [English](#english) · [作者接入指南](接入指南.md)
 
-使用带有 `org.moci.mechlib.api.FunnelAPI` 的开发版。库只处理已识别的武器，注册标签或绑定母舰本身不会改变数值。没有注册修正的舰船沿用现有平衡。
+MechLib 1.2.0 起提供 `org.moci.mechlib.api.FunnelAPI`。库只处理已识别的武器，注册标签或绑定母舰本身不会改变数值。没有注册修正的舰船沿用现有平衡。
 
 ## 标记武器
 
