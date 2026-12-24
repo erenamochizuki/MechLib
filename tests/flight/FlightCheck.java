@@ -3,6 +3,7 @@ package data.missions.MechLib_Flight;
 import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.combat.CombatEngine;
@@ -25,7 +26,8 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
     private static final String PROBE = "mechlib_flight_collision";
     private CombatEngineAPI engine;
     private ShipAPI pilot, host;
-    private ShipAPI frame, core;
+    private ShipAPI frame, core, control;
+    private final JSONObject funnelReadings = new JSONObject();
     private String framePhase = "start";
     private float frameSince;
     private int modeChanges, ejects, redocks;
@@ -74,7 +76,7 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         host = spawn(0, HOST, 0, -1800, 90, false);
         pilot = spawn(0, LEADER, 0, -1150, 270, true);
         frame = spawn(0, FRAME, 4000, -3800, 90, false);
-        spawn(1, CONTROL, 0, 8500, 270, false);
+        control = spawn(1, CONTROL, 0, 8500, 270, false);
         engine.setPlayerShipExternal(host);
         if (AppDriver.getInstance().getCurrentState() instanceof CombatState state) state.setAutopilot(false);
         engine.setPaused(false);
@@ -164,6 +166,110 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         event("player-restored");
     }
 
+    private static final String AIR = "mechlib_flight_air", FUNNEL = "mechlib_flight_funnel";
+
+    private static float[] maneuver(ShipAPI ship) {
+        var stats = ship.getMutableStats();
+        return new float[]{stats.getMaxSpeed().getModifiedValue(), stats.getAcceleration().getModifiedValue(),
+            stats.getMaxTurnRate().getModifiedValue(), stats.getTurnAcceleration().getModifiedValue()};
+    }
+
+    private static boolean scaled(ShipAPI ship, float[] before, float factor) {
+        float[] now = maneuver(ship);
+        for (int i = 0; i < now.length; i++) {
+            if (!(before[i] > 0f && Math.abs(now[i] - before[i] * factor) < .01f)) return false;
+        }
+        return true;
+    }
+
+    private void atmosphereChecks() {
+        float[] leader = maneuver(pilot), ordinary = maneuver(frame);
+        try {
+            check(AtmosphereAPI.isAdapted(pilot) && !AtmosphereAPI.applyManeuverPenalty(pilot, AIR, .5f)
+                && scaled(pilot, leader, 1f), "atmosphere-adapted");
+            check(!AtmosphereAPI.isAdapted(frame) && AtmosphereAPI.applyManeuverPenalty(frame, AIR, .5f)
+                && scaled(frame, ordinary, .5f), "atmosphere-penalty");
+            AtmosphereAPI.grant(frame, AIR);
+            check(AtmosphereAPI.isAdapted(frame) && AtmosphereAPI.isAdapted(core)
+                && !AtmosphereAPI.applyManeuverPenalty(frame, AIR, .5f)
+                && scaled(frame, ordinary, 1f), "atmosphere-granted");
+            AtmosphereAPI.revoke(frame, AIR);
+            check(!AtmosphereAPI.isAdapted(frame) && !AtmosphereAPI.isAdapted(core)
+                && AtmosphereAPI.applyManeuverPenalty(frame, AIR, .5f)
+                && scaled(frame, ordinary, .5f), "atmosphere-revoked");
+        } finally {
+            AtmosphereAPI.revoke(frame, AIR);
+            AtmosphereAPI.clearManeuverPenalty(frame, AIR);
+            AtmosphereAPI.clearManeuverPenalty(pilot, AIR);
+        }
+        check(scaled(frame, ordinary, 1f) && scaled(pilot, leader, 1f), "atmosphere-cleared");
+    }
+
+    // RC8 invokes the target listener after the shooter's modifiers and before armor reduction.
+    // Pass a real shot as damageModifierParam; bypass travel so both guns hit the same point.
+    private float incomingDamage(WeaponAPI weapon) {
+        var shot = (DamagingProjectileAPI) engine.spawnProjectile(frame, weapon, weapon.getId(),
+            new Vector2f(weapon.getLocation()), weapon.getCurrAngle(), null);
+        if (shot == null) throw new IllegalStateException("No projectile for " + weapon.getId());
+        float[] incoming = {0f};
+        DamageTakenModifier probe = (param, target, damage, point, shield) -> {
+            if (param == shot && target == control && !shield) incoming[0] = damage.getDamage();
+            return null;
+        };
+        control.addListener(probe);
+        try {
+            engine.applyDamage(shot, control, new Vector2f(control.getLocation()), shot.getDamageAmount(),
+                shot.getDamageType(), 0f, true, false, frame, false);
+            return incoming[0];
+        } finally {
+            control.removeListener(probe);
+            engine.removeEntity(shot);
+        }
+    }
+
+    private WeaponAPI frameGun(String slot) {
+        return frame.getAllWeapons().stream().filter(w -> slot.equals(w.getSlot().getId()))
+            .findFirst().orElseThrow(() -> new IllegalStateException("Missing flight weapon in " + slot));
+    }
+
+    private void funnelChecks() throws JSONException {
+        WeaponAPI selected = frameGun("WS 002"), ordinary = frameGun("WS 001");
+        FunnelAPI.registerWeaponHints(WeaponAPI.AIHints.PD, WeaponAPI.AIHints.PD_ALSO);
+        check(FunnelAPI.isFunnelWeapon(selected) && !FunnelAPI.isFunnelLauncher(selected)
+            && !FunnelAPI.isFunnelWeapon(ordinary), "funnel-hints");
+        float range = selected.getRange(), otherRange = ordinary.getRange();
+        float damage = incomingDamage(selected), otherDamage = incomingDamage(ordinary);
+        funnelReadings.put("range", range).put("damage", damage)
+            .put("otherRange", otherRange).put("otherDamage", otherDamage);
+        var modifier = new FunnelModifier(1.5f, 1.25f);
+        try {
+            FunnelAPI.setModifier(frame, FUNNEL, modifier);
+            float boosted = incomingDamage(selected), unchanged = incomingDamage(ordinary);
+            funnelReadings.put("boostedRange", selected.getRange()).put("boostedDamage", boosted)
+                .put("otherRangeDuring", ordinary.getRange()).put("otherDamageDuring", unchanged);
+            check(range > 0 && otherRange > 0 && Math.abs(selected.getRange() - range * 1.25f) < .01f
+                && Math.abs(ordinary.getRange() - otherRange) < .01f, "funnel-range");
+            check(damage > 0 && otherDamage > 0 && Math.abs(boosted - damage * 1.5f) < .01f
+                && Math.abs(unchanged - otherDamage) < .01f, "funnel-damage");
+        } finally {
+            FunnelAPI.removeModifier(frame, FUNNEL);
+        }
+        float restored = incomingDamage(selected);
+        funnelReadings.put("restoredRange", selected.getRange()).put("restoredDamage", restored);
+        check(Math.abs(selected.getRange() - range) < .01f && Math.abs(restored - damage) < .01f, "funnel-removed");
+        try {
+            FunnelAPI.setModifier(host, FUNNEL, modifier);
+            FunnelAPI.bindDrone(frame, host);
+            check(Math.abs(selected.getRange() - range * 1.25f) < .01f
+                && Math.abs(ordinary.getRange() - otherRange) < .01f, "funnel-drone");
+            FunnelAPI.unbindDrone(frame);
+            check(Math.abs(selected.getRange() - range) < .01f, "funnel-unbound");
+        } finally {
+            FunnelAPI.unbindDrone(frame);
+            FunnelAPI.removeModifier(host, FUNNEL);
+        }
+    }
+
     private void frameChecks() throws JSONException {
         float elapsed = time - frameSince;
         if (elapsed > 10f) throw new IllegalStateException("Frame check timed out in " + framePhase);
@@ -178,6 +284,8 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
                 var dp = frame.getMutableStats().getDynamic().getMod(Stats.DEPLOYMENT_POINTS_MOD);
                 check(CompositeCampaignAPI.getExtraDeploymentPoints(frame.getVariant()) == 2f
                     && dp.getFlatBonus() == 2f, "core-dp");
+                atmosphereChecks();
+                funnelChecks();
                 CompositeUnitAPI.addListener(links);
                 playerTransfer();
                 TransformAPI.addListener(frame, (s, from, to) -> modeChanges++);
@@ -396,6 +504,7 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
     }
     private void publish() throws Exception {
         var result = sample().put("run", run).put("mission", ID).put("sequence", ++sequence).put("events", events)
+            .put("funnel", funnelReadings)
             .put("checks", new JSONArray(checks)).put("failures", new JSONArray(failures))
             .put("result", !done ? "running" : failures.isEmpty() ? "passed" : "failed");
         Global.getSettings().writeTextFileToCommon("mechlib_flight_" + (sequence & 1) + ".json", result.toString());

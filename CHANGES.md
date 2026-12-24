@@ -2,6 +2,15 @@
 
 ## 2026-12-24 · 开发版 / Unreleased · Starsector 0.98a
 
+### 大气层适性与浮游兵器 / Atmospheric adaptation and funnel weapons
+
+- 船包在提供方 JSON 里登记 `"atmosphereHullmods": ["Moci_MinovskyFlightUnit"]`，或登记自己的舰体 ID、舰体标签。大气战插件调用 `AtmosphereAPI.isAdapted(ship)` 判断适性，或直接用 `applyManeuverPenalty` 施加和清除四项机动减益。已有大气战插件需要接入后才会生效。详见[大气层接入示例](docs/Atmosphere.md)。
+- 浮游输出武器的 `tags` 使用 `mechlib_funnel`，指令武器使用 `mechlib_funnel_launcher`。也可按已有的 AI 提示识别。通过 `FunnelAPI` 单独调整伤害、射程、禁射和伤害事件。默认不改平衡。详见[浮游兵器接入示例](docs/Funnels.md)。
+- **ArmaA authors** can call `AtmosphereAPI.applyManeuverPenalty(ship, key, multiplier)` in both atmospheric battle plugins. Keep your existing source ID. The return value tells you whether to show a penalty for the player ship. See the [integration example](docs/Atmosphere.md#integration-example).
+- **Funnel weapons** can use tags or groups of AI hints. Call `FunnelAPI.bindDrone(drone, mothership)` for a spawned firing entity and `FunnelAPI.setModifier(mothership, sourceId, modifier)` for a scoped effect. See the [English API examples](docs/Funnels.md#english).
+
+### 机体身份、变形与复合机 / Unit APIs
+
 感谢两位作者提出建议！本次新增了第三方机动兵器身份注册、[多模式变形](docs/变形.md)和[复合机](docs/复合机.md)。三项功能可以独立使用，原有机体无需改装。
 
 **试用前请先更新库。** 已发布的 1.1.0 包没有这些接口。Git 仓库提供源码，请按[构建说明](docs/构建与验证.md)用 JDK 17 执行 `mvn clean package`，用同一版的 `jars/MechLib.jar` 和 `data/` 更新 MechLib。船包在 `mod_info.json` 中声明依赖 `moci_mechlib`，编译时引用这份 JAR。

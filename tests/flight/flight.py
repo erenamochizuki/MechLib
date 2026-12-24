@@ -38,6 +38,9 @@ REQUIRED = {'example-deployed', 'identity', 'squad-provider', 'example-profile',
             'repaired-before-launch', 'ordered-cycle', 'cooldown-started', 'native-launch',
             'berth-reusable', 'recovered', 'same-wingmen-after-launch',
             'derived-identity', 'derived-effect', 'turret-mode-lock', 'turret-mode-unlocked', 'refit-mode-lock',
+            'atmosphere-adapted', 'atmosphere-penalty', 'atmosphere-granted', 'atmosphere-revoked',
+            'atmosphere-cleared', 'funnel-hints', 'funnel-range', 'funnel-damage', 'funnel-removed',
+            'funnel-drone', 'funnel-unbound',
             'frame-config', 'core-mounted', 'core-dp', 'transform-request', 'transform-progress',
             'player-core', 'player-frame', 'player-restored', 'core-ai-alive',
             'transform-completed', 'transform-restored', 'core-eject', 'core-independent',
@@ -164,11 +167,12 @@ def flight_units(bridge, game, mech, example):
     write_json(data / f'variants/{frame}_Test.variant', dict(
         displayName='Flight frame', variantId=f'{frame}_Test', hullId=frame, hullMods=[], goalVariant=False,
         fluxVents=5, fluxCapacitors=5, modules=[{'CORE': 'lasher_Standard'}],
-        weaponGroups=[dict(mode='LINKED', autofire=False, weapons={'WS 001': 'arbalest'})]))
+        weaponGroups=[dict(mode='LINKED', autofire=False, weapons={'WS 001': 'arbalest', 'WS 002': 'heavymg'})]))
     registry = data / 'config/mechlib'
     write_row(registry / 'providers.csv', dict(modId='moci_test_bridge', config='data/config/mechlib/flight.json'))
     write_json(registry / 'flight.json', {
         'mobileSuitHullmods': [identity],
+        'atmosphereHullmods': [identity],
         'transformProfiles': {
             frame: dict(initialMode='soldier', modes=[
                 dict(id='soldier'), dict(id='fighter', transitionTime=.5, disabledSlots=['WS 001'],

@@ -1,5 +1,7 @@
 # MechLib unit API for Starsector 0.98a
 
+See [atmospheric adaptation and the ArmaA integration example](Atmosphere.md#english) and [funnel weapon modifiers](Funnels.md#english). Both features work independently of identity cards, transformation and composite frames.
+
 ## Build and install
 
 The published 1.1.0 archive predates these APIs. Git tracks source and data. To build the development version, check out the revision containing this guide and use JDK 17 and Maven 3.8 or later.
