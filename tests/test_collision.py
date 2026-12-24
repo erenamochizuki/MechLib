@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Run the standalone identity and module regression against an existing MechLib JAR.
+"""Run identity, atmosphere and funnel checks against an existing MechLib JAR.
 
 python tests/test_collision.py [--jar jars/MechLib.jar] [--lib /path/to/game/jars]
-Requires a JDK 17+ on PATH. Only the test class is compiled, into a temporary directory.
+Requires a JDK 17+ on PATH. Only test classes are compiled, into a temporary directory.
 """
 import argparse
 import os
@@ -12,7 +12,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST = 'org.moci.mechlib.tests.CollisionRegression'
+SUITES = ('CollisionRegression', 'AtmosphereRegression', 'FunnelRegression')
 # Avoid wildcard classpaths: a mod or an older engine in the same directory can mask errors.
 GAME_JARS = ('starfarer.api.jar', 'starfarer_obf.jar', 'fs.common_obf.jar', 'fs.sound_obf.jar',
              'lwjgl.jar', 'lwjgl_util.jar', 'log4j-1.2.9.jar', 'json.jar')
@@ -35,13 +35,15 @@ def main():
         parser.error('A JDK 17 or newer with java and javac on PATH is required.')
 
     print(f'Testing {jar}', flush=True)
-    source = ROOT / 'tests' / (TEST.rsplit('.', 1)[-1] + '.java')
+    sources = [str(ROOT / 'tests' / (suite + '.java')) for suite in SUITES]
     classpath = os.pathsep.join(map(str, dependencies))
     with TemporaryDirectory(prefix='mechlib-collision-') as output:
         subprocess.run([javac, '--release', '17', '-encoding', 'UTF-8', '-proc:none', '-sourcepath', output,
-                        '-cp', classpath, '-d', output, str(source)], check=True, cwd=ROOT)
-        subprocess.run([java, '-Djava.awt.headless=true', '-Dfile.encoding=UTF-8',
-                        '-cp', output + os.pathsep + classpath, TEST, str(jar)], check=True, cwd=ROOT)
+                        '-cp', classpath, '-d', output, *sources], check=True, cwd=ROOT)
+        for suite in SUITES:
+            subprocess.run([java, '-Djava.awt.headless=true', '-Dfile.encoding=UTF-8',
+                            '-cp', output + os.pathsep + classpath, 'org.moci.mechlib.tests.' + suite,
+                            str(jar)], check=True, cwd=ROOT)
 
 
 if __name__ == '__main__':

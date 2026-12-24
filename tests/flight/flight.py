@@ -3,9 +3,11 @@
 Windows, Python 3.11+, JDK 17, Starsector 0.98a-RC8. Reads the sibling Lab's
 configuration and source only. No Lab server, current pointer, saved games or PID files.
 Live mode stages private copies of the core resources and may take some time.
-The test closes its own child and keeps the receipt and logs in flight/reports/<run>.
+The test runs on Lab's private desktop, verifies the JVM and keeps its handle through
+shutdown. The receipt and logs stay in flight/reports/<run>.
 """
 import argparse
+import csv
 import importlib.util
 import json
 import os
@@ -18,6 +20,7 @@ import sys
 import tempfile
 import time
 from types import SimpleNamespace
+from unittest.mock import patch
 import uuid
 import zipfile
 import zlib
@@ -33,7 +36,16 @@ REQUIRED = {'example-deployed', 'identity', 'squad-provider', 'example-profile',
             'above-return-threshold', 'below-return-threshold', 'refit-request', 'single-berth',
             'refit-exclusive', 'duplicate-denied', 'approach', 'berth-occupied', 'landed',
             'repaired-before-launch', 'ordered-cycle', 'cooldown-started', 'native-launch',
-            'berth-reusable', 'recovered', 'same-wingmen-after-launch'}
+            'berth-reusable', 'recovered', 'same-wingmen-after-launch',
+            'derived-identity', 'derived-effect', 'turret-mode-lock', 'turret-mode-unlocked', 'refit-mode-lock',
+            'atmosphere-adapted', 'atmosphere-penalty', 'atmosphere-granted', 'atmosphere-revoked',
+            'atmosphere-cleared', 'funnel-hints', 'funnel-range', 'funnel-damage', 'funnel-removed',
+            'funnel-drone', 'funnel-unbound',
+            'frame-config', 'core-mounted', 'core-dp', 'transform-request', 'transform-progress',
+            'player-core', 'player-frame', 'player-restored', 'core-ai-alive',
+            'transform-completed', 'transform-restored', 'core-eject', 'core-independent',
+            'core-redock', 'core-reattached', 'core-threshold-eject', 'core-threshold-redock',
+            'threshold-not-repeated', 'frame-destroyed', 'core-survived', 'core-event-count'}
 
 
 def require(condition, reason):
@@ -44,7 +56,15 @@ def require(condition, reason):
 def write_json(path, obj):
     tmp = path.with_name(path.name + '.tmp')
     tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding='utf8')
-    tmp.replace(path)
+    # Windows readers can briefly lock the previous report while we publish the PID.
+    for attempt in range(11):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == 10:
+                raise
+            time.sleep(.1)
 
 
 def icon():
@@ -65,6 +85,7 @@ def private_lab(root):
     script = root / 'scripts/lab.py'
     script.parent.mkdir()
     shutil.copyfile(LAB_SOURCE / 'scripts/lab.py', script)
+    shutil.copyfile(LAB_SOURCE / 'scripts/background.py', script.with_name('background.py'))
     spec = importlib.util.spec_from_file_location('flight_private_lab', script)
     lab = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(lab)
@@ -107,6 +128,61 @@ def mission_files(bridge, game):
     write_json(data / 'variants/mechlib_flight_astral.variant', host)
 
 
+def write_row(path, row):
+    path.parent.mkdir(exist_ok=True)
+    with path.open('w', newline='', encoding='utf-8') as table:
+        writer = csv.DictWriter(table, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+
+
+def flight_units(bridge, game, mech, example):
+    """Only the staged bridge and example receive test registrations and stock-derived fixtures."""
+    data = bridge / 'data'
+    stock = game / 'starsector-core/data'
+    identity = 'mechlib_flight_identity'
+    with (mech / 'data/hullmods/hull_mods.csv').open(encoding='utf-8-sig', newline='') as table:
+        card = next(row for row in csv.DictReader(table) if row['id'] == 'mechlib_mobile_suit')
+    card.update(id=identity, name='Flight identity', script=f'data.missions.{MISSION}.MissionDefinition$DerivedIdentity')
+    write_row(data / 'hullmods/hull_mods.csv', card)
+    skin_path = example / 'data/hulls/skins/mechlib_example_leader.skin'
+    skin = json.loads(skin_path.read_text(encoding='utf-8-sig'))
+    skin['builtInMods'][skin['builtInMods'].index('mechlib_mobile_suit')] = identity
+    write_json(skin_path, skin)
+
+    frame = 'mechlib_flight_frame'
+    hull = json.loads((stock / 'hulls/enforcer.ship').read_text(encoding='utf-8-sig'))
+    require(hull['hullId'] == 'enforcer' and (stock / 'variants/lasher/lasher_Standard.variant').is_file(),
+            'Unexpected composite test inputs')
+    hull.update(hullId=frame, hullName='Flight frame', builtInMods=['mechlib_composite_frame'])
+    hull['weaponSlots'].append(dict(id='CORE', type='STATION_MODULE', mount='TURRET', size='MEDIUM',
+                                    angle=0, arc=0, locations=[0, 0]))
+    with (stock / 'hulls/ship_data.csv').open(encoding='utf-8-sig', newline='') as table:
+        row = next(row for row in csv.DictReader(table) if row['id'] == 'enforcer')
+    row.update(name='Flight frame', id=frame, hints='SHIP_WITH_MODULES, UNBOARDABLE, HIDE_IN_CODEX',
+               tags='restricted, no_drop, no_dealer, no_derelict, no_autofit',
+               **{'codex variant id': '', 'number': ''})
+    write_row(data / 'hulls/ship_data.csv', row)
+    write_json(data / f'hulls/{frame}.ship', hull)
+    write_json(data / f'variants/{frame}_Test.variant', dict(
+        displayName='Flight frame', variantId=f'{frame}_Test', hullId=frame, hullMods=[], goalVariant=False,
+        fluxVents=5, fluxCapacitors=5, modules=[{'CORE': 'lasher_Standard'}],
+        weaponGroups=[dict(mode='LINKED', autofire=False, weapons={'WS 001': 'arbalest', 'WS 002': 'heavymg'})]))
+    registry = data / 'config/mechlib'
+    write_row(registry / 'providers.csv', dict(modId='moci_test_bridge', config='data/config/mechlib/flight.json'))
+    write_json(registry / 'flight.json', {
+        'mobileSuitHullmods': [identity],
+        'atmosphereHullmods': [identity],
+        'transformProfiles': {
+            frame: dict(initialMode='soldier', modes=[
+                dict(id='soldier'), dict(id='fighter', transitionTime=.5, disabledSlots=['WS 001'],
+                                         statPercent={'maxSpeed': 20})]),
+            'mechlib_example_leader': dict(initialMode='fighter', dockingMode='soldier', turretMode='soldier',
+                                           modes=[dict(id='soldier'), dict(id='fighter')])},
+        'compositeProfiles': {frame: dict(moduleSlotId='CORE', manualEject=True, coreDependent=True,
+                                          ejectHullFraction=.25, allowRedock=True, coreDeploymentPoints={'lasher': 2})}})
+
+
 def stage(root, run, cfg, game, jdk):
     lab = private_lab(root)
     mods = lab.run_mods(game, None, MECH, example=True)
@@ -125,16 +201,19 @@ def stage(root, run, cfg, game, jdk):
     mech = run / 'mods/moci_mechlib'
     example = run / 'mods/mechlib_example'
     require((example / 'data/variants/mechlib_example_leader_Test.variant').is_file(), 'Missing example variant')
+    flight_units(bridge, game, mech, example)
     lab.build(game, jdk, None, mech / lab.MECH_JAR, destination=jar)
     with zipfile.ZipFile(jar) as z:
         names = set(z.namelist())
-        for cls in ('MissionDefinition', 'MissionDefinition$Title', 'FlightCheck'):
+        for cls in ('MissionDefinition', 'MissionDefinition$Title', 'MissionDefinition$DerivedIdentity', 'FlightCheck'):
             require(f'data/missions/{MISSION}/{cls}.class' in names, f'Missing {cls}')
         require('data/scripts/testlab/MechLibBridge.class' in names and
                 'data/scripts/testlab/Moci_TestBridge.class' not in names, 'Wrong bridge profile')
     manifest = dict(run=run.name, mods=list(mods), heapMiB=lab.validate_heap(cfg.get('heapMiB', 4096)),
                     mission=MISSION, **lab.mech_inputs(mech), exampleSha256=lab.fingerprint(example),
-                    bridgeSha256=lab.sha256(jar), labScriptSha256=lab.sha256(Path(lab.__file__)))
+                    bridgeSha256=lab.sha256(jar), bridgeResources=lab.fingerprint(bridge / 'data'),
+                    labScriptSha256=lab.sha256(Path(lab.__file__)),
+                    backgroundSha256=lab.sha256(Path(lab.__file__).with_name('background.py')))
     write_json(run / 'manifest.json', manifest)
     return lab, manifest
 
@@ -161,6 +240,15 @@ def validate(frame, run_id):
                   'TAKING_OFF', 'COMPLETED', 'release-checked'):
         require(label in order, f'Missing or out-of-order event: {label}')
     by_event = {event['event']: event for event in frame['events']}
+    for name, unit in [('player-core', 'core'), ('player-frame', 'frame'), ('player-restored', 'host')]:
+        require(by_event[name]['player'] == frame[unit], f'Wrong player ship at {name}')
+    phases = [event for event in frame['events'] if event['event'].startswith('frame-')]
+    require([event['framePhase'] for event in phases] ==
+            ['transforming', 'separate', 'mounted', 'threshold', 'lethal', 'destroyed', 'done']
+            and all(event['core'] == frame['core'] for event in phases), 'Unexpected core sequence')
+    require(not frame['frameAlive'] and frame['coreAlive'] and frame['coreAI'] and not frame['coreParent']
+            and frame['ejects'] == 4 and frame['redocks'] == 3 and frame['modeChanges'] == 2,
+            'Incomplete composite flight')
     require(by_event['docked']['docked'] and not by_event['turret-released']['turret'], 'Missing turret release')
     for label in ('REPAIRING', 'TAKING_OFF'):
         item = by_event[label]
@@ -173,13 +261,15 @@ def validate(frame, run_id):
             and not frame['landing'] and not frame['liftingOff'], 'Incomplete recovery')
 
 
-def watch(run, child, report):
+def watch(run, handle, report):
+    import _winapi
     common = run / 'saves/common'
     sent = False
     deadline = time.monotonic() + 150
     last = 0
     while time.monotonic() < deadline:
-        require(child.poll() is None, f'Flight JVM exited with {child.returncode}')
+        if _winapi.WaitForSingleObject(handle, 0) != _winapi.WAIT_TIMEOUT:
+            raise RuntimeError(f'Flight JVM exited with {_winapi.GetExitCodeProcess(handle)}')
         error = common / 'mechlib_flight_error.txt.data'
         if error.exists():
             raise RuntimeError(error.read_text(encoding='utf8'))
@@ -208,7 +298,51 @@ def watch(run, child, report):
     raise TimeoutError('No final mission receipt' if sent else 'Standalone title timeout')
 
 
+def launch_private(lab, game, run, report):
+    """Keep the verified process handle open, so shutdown cannot affect a reused PID."""
+    import _winapi
+    spec = importlib.util.spec_from_file_location('flight_background', Path(lab.__file__).with_name('background.py'))
+    background = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(background)
+    started = {}
+
+    def start(args, cwd, log):
+        require(not started and cwd == run / 'starsector-core' and Path(args[0]) == game / 'jre/bin/javaw.exe'
+                and f'-Dmoci.testlab.run={run.name}' in args and args[-1] == 'com.fs.starfarer.StarfarerLauncher',
+                'Unexpected launcher invocation')
+        command = [args[0], '-XX:-UsePerfData', f'-Djava.io.tmpdir={run.parent}', f'-Duser.home={run.parent}', *args[1:]]
+        pid, desktop = background.launch_background(command, cwd, log)
+        started.update(pid=pid, desktop=desktop, command=subprocess.list2cmdline(command))
+        return pid, desktop
+
+    with patch.dict(sys.modules, {'background': SimpleNamespace(launch_background=start)}):
+        lab.launch(game, run, visible=False)
+    pid = int((run / 'launcher.pid').read_text(encoding='ascii'))
+    manifest = json.loads((run / 'manifest.json').read_text(encoding='utf-8'))
+    require(manifest['run'] == run.name and manifest['displayMode'] == 'background'
+            and manifest['desktop'] == started['desktop'] and pid == started['pid'], 'Unexpected flight process')
+    report.update(manifest=manifest, childPid=pid)
+    # PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE. Operate only through this handle.
+    handle = _winapi.OpenProcess(_winapi.SYNCHRONIZE | 0x1000 | 0x0001, False, pid)
+    try:
+        query = ('[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; '
+                 f'Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = {pid}" | '
+                 'Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine | ConvertTo-Json -Compress')
+        result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', query],
+                                capture_output=True, check=True, timeout=20, creationflags=subprocess.CREATE_NO_WINDOW)
+        process = json.loads(result.stdout.decode('utf-8-sig'))
+        require(process['ProcessId'] == pid and process['ParentProcessId'] == os.getpid()
+                and Path(process['ExecutablePath']).resolve() == (game / 'jre/bin/javaw.exe').resolve()
+                and process['CommandLine'] == started['command'], 'Refusing to control unverified flight JVM')
+        report['processVerified'] = True
+        return handle
+    except BaseException:
+        _winapi.CloseHandle(handle)
+        raise
+
+
 def live(lab, game, run, manifest):
+    import _winapi
     reports = HERE / 'reports'
     require(reports.resolve() == reports, 'Redirected reports directory')
     out = reports / run.name
@@ -216,35 +350,28 @@ def live(lab, game, run, manifest):
     print('Flight report:', out / 'report.json', flush=True)
     report = {'manifest': manifest, 'result': 'failed'}
     write_json(out / 'report.json', {**report, 'result': 'running'})
-    child = None
-
-    def start(args, **options):
-        # Only the copied launcher sees this function. Hold the actual child handle through exit.
-        nonlocal child
-        require(child is None and options['cwd'] == run / 'starsector-core'
-                and Path(args[0]) == game / 'jre/bin/javaw.exe' and f'-Dmoci.testlab.run={run.name}' in args
-                and args[-1] == 'com.fs.starfarer.StarfarerLauncher', 'Unexpected launcher invocation')
-        child = subprocess.Popen([args[0], '-XX:-UsePerfData', f'-Djava.io.tmpdir={run.parent}',
-                                  f'-Duser.home={run.parent}', *args[1:]], **options)
-        report['childPid'] = child.pid
-        return child
+    handle = None
 
     try:
         print('Copying private core resources...', flush=True)
         for folder in ('data', 'graphics', 'sounds'):
             shutil.copytree(game / 'starsector-core' / folder, run / 'starsector-core' / folder)
-        lab.subprocess = SimpleNamespace(Popen=start, DEVNULL=subprocess.DEVNULL, STDOUT=subprocess.STDOUT)
-        lab.launch(game, run)
-        require(child is not None, 'No flight child handle')
-        watch(run, child, report)
+        handle = launch_private(lab, game, run, report)
+        write_json(out / 'report.json', {**report, 'result': 'running'})
+        watch(run, handle, report)
         report['result'] = 'passed'
     except (Exception, KeyboardInterrupt) as exc:
         report['failure'] = str(exc) or type(exc).__name__
     finally:
-        if child is not None:
-            if child.poll() is None:
-                child.terminate()
-            child.wait(timeout=15)
+        if handle is not None:
+            try:
+                if _winapi.WaitForSingleObject(handle, 0) == _winapi.WAIT_TIMEOUT:
+                    _winapi.TerminateProcess(handle, 0)
+                report['processStopped'] = _winapi.WaitForSingleObject(handle, 15000) == _winapi.WAIT_OBJECT_0
+                if not report['processStopped']:
+                    report.update(result='failed', failure='Flight JVM shutdown timeout')
+            finally:
+                _winapi.CloseHandle(handle)
         for filename in ('launcher.log', 'starsector-core/starsector.log'):
             if (run / filename).is_file():
                 shutil.copyfile(run / filename, out / Path(filename).name)

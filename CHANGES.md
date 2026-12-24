@@ -1,5 +1,47 @@
 # MechLib 版本记录
 
+## MechLib 1.2.0 · Starsector 0.98a
+
+### 大气层适性与浮游兵器 / Atmospheric adaptation and funnel weapons
+
+- 船包在提供方 JSON 里登记 `"atmosphereHullmods": ["Moci_MinovskyFlightUnit"]`，或登记自己的舰体 ID、舰体标签。大气战插件调用 `AtmosphereAPI.isAdapted(ship)` 判断适性，或直接用 `applyManeuverPenalty` 施加和清除四项机动减益。已有大气战插件需要接入后才会生效。详见[大气层接入示例](docs/Atmosphere.md)。
+- 浮游输出武器的 `tags` 使用 `mechlib_funnel`，指令武器使用 `mechlib_funnel_launcher`。也可按已有的 AI 提示识别。通过 `FunnelAPI` 单独调整伤害、射程、禁射和伤害事件。默认不改平衡。详见[浮游兵器接入示例](docs/Funnels.md)。
+- **ArmaA authors** can call `AtmosphereAPI.applyManeuverPenalty(ship, key, multiplier)` in both atmospheric battle plugins. Keep your existing source ID. The return value tells you whether to show a penalty for the player ship. See the [integration example](docs/Atmosphere.md#integration-example).
+- **Funnel weapons** can use tags or groups of AI hints. Call `FunnelAPI.bindDrone(drone, mothership)` for a spawned firing entity and `FunnelAPI.setModifier(mothership, sourceId, modifier)` for a scoped effect. See the [English API examples](docs/Funnels.md#english).
+
+### 机体身份、变形与复合机 / Unit APIs
+
+感谢两位作者提出建议！本次新增了第三方机动兵器身份注册、[多模式变形](docs/变形.md)和[复合机](docs/复合机.md)。三项功能可以独立使用，原有机体无需改装。
+
+**请先安装 [MechLib 1.2.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.2.0)。** 请一起更新 `jars/MechLib.jar` 和 `data/`。从源码编译请参阅[构建说明](docs/构建与验证.md)。船包在 `mod_info.json` 中声明依赖 `moci_mechlib`，编译时引用这份 JAR。
+
+### 第三方身份船插怎么接入
+
+在船包主插件的 `onApplicationLoad()` 中调用一次即可。公开接口位于 `org.moci.mechlib.api`。
+
+```java
+CollisionAPI.registerMobileSuitHullmod("Moci_SpecializedMobileArmour");
+```
+
+也可以在本 Mod 通过 `data/config/mechlib/providers.csv` 登记的 JSON 顶层添加下面这项。两种方式任选其一。
+
+```json
+{"mobileSuitHullmods": ["Moci_SpecializedMobileArmour"]}
+```
+
+- 小队、炮塔和整备等需要判断身份的地方统一使用 `CollisionAPI.isMobileSuit(variant)`。具体舰体尺寸和装配要求继续生效。
+- 注册负责识别 ID。要复用公共起降和碰撞逻辑，请让船插脚本使用或继承 `data.hullmods.mobilesuit.Moci_MobileSuitsIDcard`，专属效果写在 `advanceIdentityEffects`。不需要再装一张通用身份卡。
+- 原有两个 ID 默认保留。误装多张时，`Moci_MobileSuits` 优先，其他派生身份按注册顺序选择，最后由 `mechlib_mobile_suit` 兜底。只有主身份推进公共逻辑。独立脚本可用 `CollisionAPI.getPrimaryMobileSuitHullmod(variant)` 查询。详见[身份注册说明](docs/接入指南.md#注册自己的机动兵器身份)。
+
+### How to add transforming and composite units
+
+Thanks for the API sketches! Both systems are available in [MechLib 1.2.0](https://github.com/erenamochizuki/MechLib/releases/tag/v1.2.0). Install the matching JAR and data together. The [English guide](docs/Unit-API.md#register-units) includes a complete example with a three-mode pilot and a detachable frame.
+
+1. **Register your hulls.** Add your mod's row to `data/config/mechlib/providers.csv`. In the referenced JSON, key `transformProfiles` and `compositeProfiles` by exact hull ID. Java users can call `TransformAPI.registerHull` and `CompositeUnitAPI.registerFrame` in `onApplicationLoad()`. Neither feature requires a mobile suit identity card.
+2. **Transform.** Define each mode's transition time, stat changes and disabled weapon slots. Call `TransformAPI.requestMode(ship, "fighter")`. Drive your animation with `getMode`, `getTargetMode` and `getTransitionLevel` (0–1). Use `addListener` for mode changes and `setPolicy` to replace AI decisions. Landing, refitting, overload and an active transition block normal requests. Set `dockingMode` and `turretMode` to lock the pose during those operations.
+3. **Separate and return.** Put a flyable core in the frame's `STATION_MODULE` slot and set `moduleSlotId` to that slot. Enable `manualEject` to call `CompositeUnitAPI.eject(frame)`, or set `ejectHullFraction` for automatic ejection. A lethal hit can eject the core before the frame dies. Set `coreDependent` to choose whether the empty frame stays idle. Enable `allowRedock`, fly close to the original surviving frame and call `CompositeUnitAPI.requestRedock(core)`.
+4. **Swap at a market.** Use `CompositeCampaignAPI.parkCore(key, variant)` and `swapCore(frameMember, key)` from your market UI. Add the built-in `mechlib_composite_frame` to the frame and list compatible cores and their extra DP in `coreDeploymentPoints`. Parked cores automatically retain custom wing references. If you store variants yourself, register a `VariantReferenceProvider` through `MechLibAPI.registerVariantProvider`.
+
 ## MechLib 1.1.0
 
 - 内置仅供任务试驾的 Gundam_RX_78_2，提供标准、双火箭炮和双军刀装配。左臂挂载独立实体盾，启用贴膜盾后自动使用 GN 盾。新增机甲制作教程、示例源码及装配检查。

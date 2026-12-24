@@ -1,6 +1,7 @@
 {
   "plugins": {
-    "mechlibCombatSquad": "data.scripts.combatsquad.Moci_CombatSquadCombatPlugin"
+    "mechlibCombatSquad": "data.scripts.combatsquad.Moci_CombatSquadCombatPlugin",
+    "mechlibUnits": "org.moci.mechlib.core.UnitCombatPlugin"
   },
   "graphics": {
     "mechlib": {

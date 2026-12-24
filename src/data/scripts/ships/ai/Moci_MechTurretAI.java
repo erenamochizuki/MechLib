@@ -36,6 +36,7 @@ import org.lazywizard.lazylib.VectorUtils;
 import org.lazywizard.lazylib.combat.AIUtils;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.CompositeUnitAPI;
 
 import java.awt.Color;
 import java.util.HashMap;
@@ -492,7 +493,8 @@ public class Moci_MechTurretAI extends BasicShipAI {
     /** 起降、维修、召回或撤退期间，炮塔不得接管 AI 或锁定机体位置。 */
     private static boolean hasConflictingControl(ShipAPI ship) {
         Moci_MobileSuitRepairTracker tracker = Moci_MobileSuitRepairTracker.get(ship);
-        return ship.getShipAI() instanceof Moci_LandingAI
+        return CompositeUnitAPI.isControlRestricted(ship)
+                || ship.getShipAI() instanceof Moci_LandingAI
                 || Boolean.TRUE.equals(ship.getCustomData().get("Moci_LandingAIActive"))
                 || (tracker != null && tracker.isActive())
                 || ship.isLanding() || ship.isLiftingOff() || Moci_LaunchLifecycle.isLaunching(ship)

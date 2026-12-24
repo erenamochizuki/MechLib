@@ -1157,7 +1157,7 @@ public class Moci_LandingSequence extends BaseHullMod {
 
     /**
      * 检查该船体模组是否适用于指定舰船
-     * 只有安装了Moci_MobileSuits船插的舰船才能使用
+     * 只有安装已注册机动兵器身份船插的舰船才能使用
      */
     @Override
     public boolean isApplicableToShip(ShipAPI ship) {

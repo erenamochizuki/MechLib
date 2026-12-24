@@ -2,6 +2,10 @@ package org.moci.mechlib.core;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
+import org.moci.mechlib.api.CollisionAPI;
+import org.moci.mechlib.api.AtmosphereAPI;
+import org.moci.mechlib.api.FunnelAPI;
+import com.fs.starfarer.api.combat.WeaponAPI.AIHints;
 import org.moci.mechlib.api.MechProfile;
 import com.fs.starfarer.api.SettingsAPI;
 import org.json.JSONArray;
@@ -39,6 +43,16 @@ public final class ContentRegistry {
                     List<String> wingTags = strings(data, "wingTags");
                     List<String> wingIds = strings(data, "wingIds");
                     List<String> textFiles = strings(data, "textFiles");
+                    List<String> mobileSuitHullmods = strings(data, "mobileSuitHullmods");
+                    var atmosphereHullmods = strings(data, "atmosphereHullmods");
+                    var atmosphereHulls = strings(data, "atmosphereHulls");
+                    var atmosphereHullTags = strings(data, "atmosphereHullTags");
+                    var weaponTags = strings(data, "funnelWeaponTags");
+                    var launcherTags = strings(data, "funnelLauncherTags");
+                    var weaponHints = hintGroups(data, "funnelWeaponHints");
+                    var launcherHints = hintGroups(data, "funnelLauncherHints");
+                    var transforms = TransformRuntime.parse(data);
+                    var frames = CompositeConfig.parse(data);
                     Map<String, MechProfile> rules = new LinkedHashMap<>();
                     if (data.has("mechProfiles")) {
                         JSONObject entries = data.getJSONObject("mechProfiles");
@@ -68,6 +82,16 @@ public final class ContentRegistry {
                     });
                     tags.addAll(wingTags);
                     ids.addAll(wingIds);
+                    mobileSuitHullmods.forEach(CollisionAPI::registerMobileSuitHullmod);
+                    atmosphereHullmods.forEach(AtmosphereAPI::registerHullmod);
+                    atmosphereHulls.forEach(AtmosphereAPI::registerHull);
+                    atmosphereHullTags.forEach(AtmosphereAPI::registerHullTag);
+                    weaponTags.forEach(FunnelAPI::registerWeaponTag);
+                    launcherTags.forEach(FunnelAPI::registerLauncherTag);
+                    weaponHints.forEach(FunnelAPI::registerWeaponHints);
+                    launcherHints.forEach(FunnelAPI::registerLauncherHints);
+                    TransformRuntime.register(transforms, mod);
+                    frames.forEach((hull, config) -> config.register(hull, mod));
                 } catch (IOException | JSONException | RuntimeException ex) {
                     Global.getLogger(ContentRegistry.class).warn("[MechLib] Skipping provider " + mod + " in " + path + " (row " + (i+2) + ")", ex);
                 }
@@ -77,6 +101,22 @@ public final class ContentRegistry {
             throw new IllegalStateException("[MechLib] Cannot read " + INDEX, ex);
         }
     }
+    // Either a single hint or a group requiring ALL listed hints. Fully validate before publishing.
+    private static List<AIHints[]> hintGroups(JSONObject data, String key) throws JSONException {
+        if (!data.has(key)) return List.of();
+        JSONArray groups = data.getJSONArray(key);
+        List<AIHints[]> result = new ArrayList<>();
+        for (int i = 0; i < groups.length(); i++) {
+            Object value = groups.get(i);
+            JSONArray group = value instanceof JSONArray array ? array : new JSONArray().put(value);
+            if (group.length() == 0) throw new IllegalArgumentException("Empty " + key + " group");
+            AIHints[] hints = new AIHints[group.length()];
+            for (int j = 0; j < hints.length; j++) hints[j] = AIHints.valueOf(group.getString(j).trim());
+            result.add(hints);
+        }
+        return result;
+    }
+
     private static List<String> strings(JSONObject data, String key) throws JSONException {
         if (!data.has(key)) return List.of();
         JSONArray values = data.getJSONArray(key);
@@ -102,7 +142,7 @@ public final class ContentRegistry {
     public static void allowWing(String id) { ids.add(requireId(id)); }
     public static void allowWingTag(String tag) { tags.add(requireId(tag)); }
     private static String requireId(String id) {
-        if (id == null || id.isBlank()) throw new IllegalArgumentException("Missing wing id or tag");
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Missing content id or tag");
         return id.trim();
     }
 }

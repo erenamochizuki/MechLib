@@ -16,6 +16,7 @@ import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.hullmods.carrier.Moci_RefitSession;
 import data.hullmods.carrier.Moci_RepairBayScript;
 import data.scripts.combatsquad.Moci_SquadRecallController;
+import org.moci.mechlib.api.CompositeUnitAPI;
 
 /** 在战斗层面管理起飞预约，也覆盖没有机动战士识别卡的舰船。 */
 public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
@@ -73,7 +74,8 @@ public final class Moci_LaunchLifecycle extends BaseEveryFrameCombatPlugin {
     /** 先预约母舰的起飞容量，具体弹射槽位是否可用另行判断。 */
     public static Reservation reserve(ShipAPI ship, ShipAPI carrier) {
         CombatEngineAPI engine = Global.getCombatEngine();
-        if (engine == null || ship == null || !hasCapacity(carrier) || ship.isLanding() || ship.isLiftingOff()
+        if (engine == null || ship == null || CompositeUnitAPI.isControlRestricted(ship)
+                || !hasCapacity(carrier) || ship.isLanding() || ship.isLiftingOff()
                 || ship.isRetreating() || ship.isDirectRetreat() || Boolean.TRUE.equals(ship.getCustomData().get("Moci_ForcedRetreat"))
                 || Moci_RefitSession.get(ship) != null || Moci_SquadRecallController.isRecalling(ship)) return null;
         Moci_LaunchLifecycle lifecycle = getOrCreate(engine);

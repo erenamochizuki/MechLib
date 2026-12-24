@@ -9,6 +9,7 @@ name,id,tier,rarity,tech/manufacturer,tags,uiTags,base value,unlocked,hidden,hid
 集成了维护，检修专向为适应MS的高性能设备，为友军MS提供补给、维修服务，以维持这些高性能装备的持续作战。",,,graphics/hullmods/mechlib/Moci_LandingBay.png
 机动兵器专用整备库,Moci_ms_repair_bay,,,MechLib,,特殊,,,TRUE,,0,0,0,0,data.hullmods.carrier.Moci_MSRepairBay,这艘舰船安装有专为机动战士设计的整备库，因此当机动战士在这艘舰船上进行整备时整备速度将提高 %s 。此外，机动战士的舰载机搭载在这艘舰船上时也在损失的时候进行快速增员，但这个效果需要等待舰载机整备时间的 %s 才能再次触发。,提高机动战士在这艘舰船上的整备速度。,,graphics/hullmods/mechlib/Moci_ms_repair_bay.png
 模块碰撞插件,Moci_module_collision_controller,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.module.Moci_ModuleCollisionSync,你不应该看到这个船插,你不应该看到这个船插,,
+复合机外框,mechlib_composite_frame,,,,,,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.core.CompositeFrameHullmod,按当前核心计算额外部署点。,,,
 队长机,Moci_CaptainMachine,,,,,,,,TRUE,,0,0,0,0,data.hullmods.combatsquad.Moci_CaptainMachine,这台MS是一台队长机，借由加装的电台，可以指挥一支小队作战。,协同作战时获得战斗能力加成。,,graphics/hullmods/mechlib/Moci_CaptainMachine.png
 作战小队,Moci_CombatSquad,,,MechLib,"req_spaceport, no_build_in",特殊,,TRUE,,,10,15,20,25,data.hullmods.combatsquad.Moci_CombatSquadV2,,召唤专属编队支援作战,,graphics/hullmods/mechlib/Moci_CombatSquad.png
 航空中队管理,Moci_air_squadron_manager,,,MechLib,no_build_in,战机,,TRUE,,,0,0,0,0,data.hullmods.carrier.Moci_AirSquadronManager,允许在情报界面逐机库调整联队战术插件。已开放武器改装的联队还可以更换武器。无需军官；自动化舰船无法安装；卸下后于退出改装及市场界面时安全恢复原型并返还额外武器。,在情报界面按母舰管理航空中队装配。,,graphics/hullmods/mechlib/Moci_fighter_expand.png

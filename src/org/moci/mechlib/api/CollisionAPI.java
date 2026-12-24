@@ -20,14 +20,33 @@ public final class CollisionAPI {
     public static final String MODULE_SYNC_ID = "Moci_module_collision_controller";
 
     private record AdvancedRule(String id, Predicate<ShipVariantAPI> matches, boolean advanced) {}
+    // 通用身份始终排在末尾，旧 Moci 身份是第一个派生身份。
+    private static final List<String> mobileSuitHullmods = new ArrayList<>(List.of(MOCI_MOBILE_SUIT_ID, MOBILE_SUIT_ID));
     private static final List<String> advancedHullmods = new ArrayList<>();
     private static final List<AdvancedRule> overrides = new ArrayList<>();
 
     private CollisionAPI() {}
 
+    /** 在 onApplicationLoad 追加机动兵器身份船插。重复注册相同 ID 不改变优先级。 */
+    public static void registerMobileSuitHullmod(String hullmodId) {
+        if (hullmodId == null || hullmodId.isBlank()) throw new IllegalArgumentException("Missing hullmod id");
+        String id = hullmodId.trim();
+        if (!mobileSuitHullmods.contains(id)) mobileSuitHullmods.add(mobileSuitHullmods.size() - 1, id);
+    }
+
+    /** 多张身份卡共存时，由最先注册的派生身份推进公共逻辑，通用身份兜底。未安装时返回 null。 */
+    public static String getPrimaryMobileSuitHullmod(ShipVariantAPI variant) {
+        if (variant == null) return null;
+        for (int i = 0; i < mobileSuitHullmods.size(); i++) {
+            String id = mobileSuitHullmods.get(i);
+            if (variant.hasHullMod(id)) return id;
+        }
+        return null;
+    }
+
     /** 仅判断身份船插，原生战机、禁用状态和舰体尺寸由具体功能另行判断。 */
     public static boolean isMobileSuit(ShipVariantAPI variant) {
-        return variant != null && (variant.hasHullMod(MOBILE_SUIT_ID) || variant.hasHullMod(MOCI_MOBILE_SUIT_ID));
+        return getPrimaryMobileSuitHullmod(variant) != null;
     }
 
     /** 命中任一已注册船插即使用高级机体规则。重复注册同一 ID 无副作用。 */
