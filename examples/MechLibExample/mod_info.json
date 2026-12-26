@@ -1,7 +1,7 @@
 {
   "id": "mechlib_example",
   "name": "MechLib 接入示例",
-  "version": "1.2.0",
+  "version": "1.3.1",
   "author": "Moci",
   "description": "为征伐衍生机体提供机体身份、炮塔和作战小队，为利爪联队开放换装。仅供独立测试。",
   "gameVersion": "0.98",
@@ -9,7 +9,7 @@
     {
       "id": "moci_mechlib",
       "name": "MechLib",
-      "version": "1.2.0"
+      "version": "1.3.1"
     }
   ]
 }

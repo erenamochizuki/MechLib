@@ -6,7 +6,7 @@ MechLib 1.2.0 起提供 `org.moci.mechlib.api.FunnelAPI`。库只处理已识别
 
 ## 统一调整出击参数
 
-以下接口在 **1.2.0 之后的开发版** 中新增，需要同步使用接入这些参数的船包。船插、技能、战斗系统或敌方干扰脚本可以直接对目标舰应用同一种修正。它与下文的伤害和射程接口独立结算，保留母舰传给子机的能量、实弹等原有加成。
+以下接口在 **MechLib 1.3.1** 中新增，需要同步使用接入这些参数的船包。船插、技能、战斗系统或敌方干扰脚本可以直接对目标舰应用同一种修正。它与下文的伤害和射程接口独立结算，保留母舰传给子机的能量、实弹等原有加成。
 
 ```java
 import org.moci.mechlib.api.FunnelAPI;
@@ -113,7 +113,7 @@ FunnelAPI.setWeaponModifier(weapon, "my_pack_shield", antiShield);
 
 ### Sortie modifiers
 
-The development build after 1.2.0 adds `FunnelSortieStats`. Hullmods, skills, systems and hostile effects can use the same API. Use `FunnelAPI.setSortieModifier(ship, "my_mod_link", new FunnelSortieStats(1.5f, 1.2f, 1, 1.25f))` to increase recharge rate by 50%, movement speed by 20%, attacks per cycle by one and active duration by 25%. The last argument defaults to 1. You can also pass mutable ship stats during hull creation. Call `removeSortieModifier(ship, "my_mod_link")` on cleanup. Use `setLauncherModifier` and `removeLauncherModifier` to adjust one physical launcher.
+MechLib 1.3.1 adds `FunnelSortieStats`. Hullmods, skills, systems and hostile effects can use the same API. Use `FunnelAPI.setSortieModifier(ship, "my_mod_link", new FunnelSortieStats(1.5f, 1.2f, 1, 1.25f))` to increase recharge rate by 50%, movement speed by 20%, attacks per cycle by one and active duration by 25%. The last argument defaults to 1. You can also pass mutable ship stats during hull creation. Call `removeSortieModifier(ship, "my_mod_link")` on cleanup. Use `setLauncherModifier` and `removeLauncherModifier` to adjust one physical launcher.
 
 Read `FunnelAPI.getSortieStats(launcher)` in the controller that owns the flight and recharge timers. Read `moveSpeedMult()` and `rechargeRateMult()` live. A zero recharge rate pauses recovery. At launch, snapshot `attackCount(baseAttacks)` and `activeTimeMult()` for whichever limits your controller supports. A native wing without a command weapon can read `FunnelAPI.getShipSortieStats(carrier)`. These values leave ordinary weapon stats alone. See the [controller example](#控制器如何读取).
 

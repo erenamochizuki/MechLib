@@ -4,9 +4,9 @@ See [atmospheric adaptation and the ArmaA integration example](Atmosphere.md#eng
 
 ## Build and install
 
-Download [MechLib-1.2.0.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.2.0/MechLib-1.2.0.zip) and install the JAR and data together. If using the release archive, skip to step 4. To build from source, use JDK 17 and Maven 3.8 or later.
+Download [MechLib-1.3.1.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.1/MechLib-1.3.1.zip) and install the JAR and data together. If using the release archive, skip to step 4. To build from source, use JDK 17 and Maven 3.8 or later.
 
-1. Check the JAR names in [pom.xml](https://github.com/erenamochizuki/MechLib/blob/v1.2.0/pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
+1. Check the JAR names in [pom.xml](https://github.com/erenamochizuki/MechLib/blob/v1.3.1/pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
 2. From the MechLib root, run the following command with your paths. If you already have the default sibling Moci project layout, `mvn clean package` is sufficient.
 
 ```sh
@@ -59,6 +59,21 @@ These three sections are independent. The example uses a pilotable core with two
 Profiles match exact hull IDs. List skins separately. Java registration in `onApplicationLoad` is also available through `CollisionAPI.registerMobileSuitHullmod`, `TransformAPI.registerHull`, `CompositeUnitAPI.registerFrame` and `CompositeCampaignAPI.registerCore`.
 
 To inherit collision and landing behavior, point your hullmod script at `data.hullmods.mobilesuit.Moci_MobileSuitsIDcard` or extend it and override `advanceIdentityEffects`. Registering an ID alone grants recognition. The two original IDs remain registered. If several cards are installed, the first registered derived card owns shared updates, with `mechlib_mobile_suit` as the fallback. Use `CollisionAPI.isMobileSuit(variant)` for identity checks.
+
+## Allowed hull sizes
+
+Since 1.3.1, the JSON referenced by your row in `data/config/mechlib/providers.csv` accepts two independent top-level arrays.
+
+```json
+{
+  "squadAllowedHullSizes": ["FRIGATE", "DESTROYER"],
+  "fighterCollisionAllowedHullSizes": ["DESTROYER"]
+}
+```
+
+The provider of the leader's squad row controls custom wingman selection. Deployment costs, manufacturers, officers, leader eligibility and preset wingmen retain their existing rules. The hull's source mod controls fighter collision for mobile suits. D-hulls use the undamaged hull. Advanced hullmod exclusions still apply. This setting does not grant turret docking or frigate-specific stat changes.
+
+Each list replaces its default. Use `FRIGATE`, `DESTROYER`, `CRUISER` or `CAPITAL_SHIP`. Missing, null, empty or invalid lists fall back to frigates only. Invalid entries generate a warning for that field.
 
 ## Control and animate
 
