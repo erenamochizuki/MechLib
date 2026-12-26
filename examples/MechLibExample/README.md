@@ -2,7 +2,7 @@
 
 本包演示联队授权和双僚机。RX-78-2 机甲试验场已包含在 MechLib 主包内，单独试驾无需安装本示例。
 
-本示例的接入模板采用 PolyForm Noncommercial License 1.0.0。分发模板时请同时保留 `LICENSE` 和 `NOTICE.md`。源码仓库的许可及署名在 MechLib 根目录，示例发布包的对应文件在本说明旁。
+本示例的接入模板采用 PolyForm Noncommercial License 1.0.0 + NO CLAUDE Exclusion（保留非商业限制，并叠加 NO CLAUDE 排除与 TDM 退出条款）。分发模板时请同时保留完整的 `LICENSE` 和 `NOTICE.md`。源码仓库的许可及署名在 MechLib 根目录，示例发布包的对应文件在本说明旁。
 
 非商业 Mod 可直接引用玩家已安装的 MechLib 贴图。把原图或改图放进自己的 Mod 前，须先取得 Moci 明确的书面同意。美术资源禁止商用，详见 `ASSET-LICENSE.md`。
 

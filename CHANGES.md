@@ -1,5 +1,10 @@
 # MechLib 版本记录
 
+## 开发中 / Unreleased
+
+- [浮游兵器出击修正](docs/Funnels.md#统一调整出击参数)支持全舰与单挂架两种范围。船插、技能和干扰效果可独立调整充能速度、移动速度、每组攻击轮数和在外时长。各船包按原有飞行与射击逻辑接入。
+- [Sortie modifiers](docs/Funnels.md#sortie-modifiers) add independent recharge, movement, attack count and active duration modifiers to `FunnelAPI`. Read them in your launcher controller. Existing damage and range calls remain available.
+
 ## MechLib 1.2.0 · Starsector 0.98a
 
 ### 大气层适性与浮游兵器 / Atmospheric adaptation and funnel weapons
