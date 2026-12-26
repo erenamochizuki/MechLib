@@ -276,8 +276,10 @@ public class Moci_CustomWingmanManager {
         // 1. 不能是指挥官舰船本身
         if (candidate == commanderShip) return false;
         
-        // 2. 必须是护卫舰
-        if (candidate.getHullSpec().getHullSize() != ShipAPI.HullSize.FRIGATE) return false;
+        // 2. 舰级由队长编队的提供方决定，使用候选舰船的原始舰级。
+        ShipAPI.HullSize size = candidate.getHullSpec().getHullSize();
+        if (size == null || !Moci_CombatSquadConfigLoader.allowedWingmanSizes(commanderShip.getHullSpec())
+                .contains(size)) return false;
         
         // 3. 原始部署点必须小于等于指挥官舰船
         if (candidate.getHullSpec().getSuppliesToRecover() > commanderShip.getHullSpec().getSuppliesToRecover()) return false;
@@ -341,6 +343,14 @@ public class Moci_CustomWingmanManager {
     private static boolean isValidManufacturer(FleetMemberAPI ship) {
         if (ship == null || ship.getHullSpec() == null) return false;
         return Moci_CombatSquadConfigLoader.isManufacturerAllowed(ship.getHullSpec().getManufacturer());
+    }
+
+    public static String allowedWingmanSizeNames(String commanderId) {
+        FleetMemberAPI leader = getCommanderShip(commanderId);
+        var sizes = Moci_CombatSquadConfigLoader.allowedWingmanSizes(leader == null ? null : leader.getHullSpec());
+        var names = new java.util.StringJoiner("、");
+        for (var size : sizes) names.add(getHullSizeDisplayName(size));
+        return names.toString();
     }
 
     /**

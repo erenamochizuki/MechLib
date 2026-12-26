@@ -2,6 +2,10 @@ package org.moci.mechlib.tests;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.ModManagerAPI;
+import com.fs.starfarer.api.ModSpecAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import data.hullmods.combatsquad.Moci_CombatSquadConfigLoader;
+import data.hullmods.combatsquad.Moci_CustomWingmanManager;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
@@ -48,10 +52,35 @@ public final class CollisionRegression {
         Global.setSettings(proxy(SettingsAPI.class, (p, m, a) -> switch (m.getName()) {
             case "loadText" -> "{}";
             case "getMergedSpreadsheetData" -> new JSONArray()
-                    .put(new JSONObject().put("modId", "test_pack").put("config", "test.json"));
+                    .put(new JSONObject().put("modId", "test_pack").put("config", "test.json"))
+                    .put(new JSONObject().put("modId", "custom").put("config", "custom.json"))
+                    .put(new JSONObject().put("modId", "empty").put("config", "empty.json"))
+                    .put(new JSONObject().put("modId", "bad").put("config", "bad.json"));
             case "getModManager" -> proxy(ModManagerAPI.class, (mod, method, args2) ->
-                    method.getName().equals("isModEnabled") ? "test_pack".equals(args2[0]) : empty(method.getReturnType()));
-            case "loadJSON" -> new JSONObject().put("mobileSuitHullmods", new JSONArray().put("test_from_json"));
+                    method.getName().equals("isModEnabled") ? Boolean.TRUE : empty(method.getReturnType()));
+            case "loadJSON" -> {
+                var data = new JSONObject().put("squadDirectory", "squads/");
+                switch ((String) a[1]) {
+                    case "test_pack" -> data.put("mobileSuitHullmods", new JSONArray().put("test_from_json"));
+                    case "custom" -> data.put("squadAllowedHullSizes", new JSONArray().put(" DESTROYER ").put("cruiser"))
+                            .put("fighterCollisionAllowedHullSizes", new JSONArray().put("CAPITAL_SHIP").put("DESTROYER"));
+                    case "empty" -> data.put("squadAllowedHullSizes", new JSONArray())
+                            .put("fighterCollisionAllowedHullSizes", JSONObject.NULL);
+                    case "bad" -> data.put("squadAllowedHullSizes", new JSONArray().put("CRUISER").put("bogus"))
+                            .put("fighterCollisionAllowedHullSizes", "FRIGATE");
+                }
+                yield data;
+            }
+            case "loadCSV" -> {
+                var rows = new JSONArray();
+                String path = (String) a[0];
+                if (path.endsWith("_Configs.csv")) rows.put(new JSONObject()
+                        .put("leader_hull_id", a[1] + "_leader")
+                        .put("wingman1_name", "A").put("wingman1_variant_id", "a")
+                        .put("wingman2_name", "B").put("wingman2_variant_id", "b"));
+                if (path.endsWith("_Manufacturers.csv")) rows.put(new JSONObject().put("manufacturer", "Factory"));
+                yield rows;
+            }
             default -> empty(m.getReturnType());
         }));
         Global.setCombatEngine(null);
@@ -62,6 +91,7 @@ public final class CollisionRegression {
         genericIdentity();
         landingDelegation();
         moduleLifecycle();
+        hullSizes();
         advancedRules();
         System.out.println("CollisionRegression: " + checks + " checks passed");
     }
@@ -222,6 +252,80 @@ public final class CollisionRegression {
         check(child.hp == 100f, "former parent cannot kill a detached module");
     }
 
+    private static ShipHullSpecAPI hull(String mod, String id, HullSize size, float dp, ShipHullSpecAPI parent) {
+        var source = proxy(ModSpecAPI.class, (p,m,a) -> m.getName().equals("getId") ? mod : empty(m.getReturnType()));
+        return proxy(ShipHullSpecAPI.class, (p,m,a) -> switch (m.getName()) {
+            case "getSourceMod" -> source;
+            case "getHullId" -> id;
+            case "getHullSize" -> size;
+            case "getDParentHull" -> parent;
+            case "getDParentHullId" -> parent == null ? null : parent.getHullId();
+            case "getSuppliesToRecover" -> dp;
+            case "getManufacturer" -> "Factory";
+            default -> empty(m.getReturnType());
+        });
+    }
+
+    private static FleetMemberAPI member(ShipHullSpecAPI hull) {
+        var model = new Ship();
+        return proxy(FleetMemberAPI.class, (p,m,a) -> switch (m.getName()) {
+            case "getHullSpec" -> hull;
+            case "getVariant" -> model.variant;
+            default -> empty(m.getReturnType());
+        });
+    }
+
+    private static void hullSizes() {
+        Moci_CombatSquadConfigLoader.loadAllConfigs();
+        var frigate = member(hull("custom", "frig", HullSize.FRIGATE, 5, null));
+        var destroyer = member(hull("other", "dd", HullSize.DESTROYER, 10, null));
+        var cruiser = member(hull("other", "ca", HullSize.CRUISER, 9, null));
+        for (String mod : List.of("test_pack", "empty", "bad")) {
+            var leader = member(hull("custom", mod + "_leader", HullSize.CRUISER, 10, null));
+            check(Moci_CustomWingmanManager.isValidWingmanShip(frigate, leader), mod + " defaults to frigate");
+            check(!Moci_CustomWingmanManager.isValidWingmanShip(cruiser, leader), mod + " fallback is not partial");
+            var spec = hull(mod, "dd", HullSize.DESTROYER, 10, null);
+            check(!ContentRegistry.allowsFighterCollision(spec, HullSize.DESTROYER), mod + " collision fallback");
+            check(ContentRegistry.allowsFighterCollision(spec, HullSize.FRIGATE), mod + " frigate collision");
+        }
+        var parent = hull("other", "custom_leader", HullSize.CRUISER, 10, null);
+        var leader = member(hull("other", "custom_leader_d", HullSize.CRUISER, 10, parent));
+        check(Moci_CustomWingmanManager.isValidWingmanShip(destroyer, leader), "provider allows equal DP destroyer");
+        check(Moci_CustomWingmanManager.isValidWingmanShip(cruiser, leader), "provider allows cruiser");
+        check(!Moci_CustomWingmanManager.isValidWingmanShip(frigate, leader), "list replaces default");
+        check(!Moci_CustomWingmanManager.isValidWingmanShip(leader, leader), "no self assignment");
+        check(!Moci_CustomWingmanManager.isValidWingmanShip(
+                member(hull("custom", "heavy", HullSize.CRUISER, 11, null)), leader), "DP limit retained");
+        check(!Moci_CustomWingmanManager.isValidWingmanShip(
+                member(hull("custom", "bb", HullSize.CAPITAL_SHIP, 8, null)), leader), "collision list stays separate");
+        var custom = hull("custom", "dd", HullSize.DESTROYER, 10, null);
+        check(!ContentRegistry.allowsFighterCollision(custom, HullSize.CRUISER), "no wingman list leakage");
+        check(!ContentRegistry.allowsFighterCollision(custom, HullSize.FRIGATE), "exclude original frigate");
+        check(ContentRegistry.allowsFighterCollision(custom, HullSize.CAPITAL_SHIP), "allow capital");
+        var heavy = new Ship();
+        heavy.size = HullSize.DESTROYER;
+        heavy.spec = hull("other", "dd_d", heavy.size, 10, custom);
+        heavy.converted = true;
+        heavy.install();
+        heavy.advance();
+        check(heavy.collision == CollisionClass.FIGHTER, "D-hull uses original mod and size");
+        heavy.overloaded = true;
+        heavy.advance();
+        check(heavy.collision == CollisionClass.SHIP, "disabled destroyer");
+        heavy.overloaded = false;
+        heavy.advance();
+        check(heavy.collision == CollisionClass.FIGHTER, "recovered destroyer");
+        check(!Moci_MobileSuitsIDcard.inheritsFrigateRules(heavy.ship), "collision does not grant frigate penalties");
+        var advanced = new Ship();
+        advanced.size = HullSize.DESTROYER;
+        advanced.spec = custom;
+        CollisionAPI.registerAdvancedHullmod("test_heavy");
+        advanced.mods.add("test_heavy");
+        advanced.install();
+        advanced.advance();
+        check(advanced.collision == CollisionClass.SHIP, "advanced exclusion applies to newly allowed sizes");
+    }
+
     private static void advancedRules() {
         Ship special = new Ship();
         special.mods.add(ID);
@@ -280,9 +384,12 @@ public final class CollisionRegression {
         boolean alive = true, converted, overloaded, flamedOut;
         int moduleSyncs;
         float hp = 100f, alpha = 0.65f;
+        HullSize size = HullSize.FRIGATE;
+        ShipHullSpecAPI spec;
 
         final ShipVariantAPI variant = proxy(ShipVariantAPI.class, (p, m, a) -> switch (m.getName()) {
-            case "getHullSize" -> HullSize.FRIGATE;
+            case "getHullSize" -> size;
+            case "getHullSpec" -> spec;
             case "hasHullMod" -> mods.contains(a[0]);
             default -> empty(m.getReturnType());
         });
@@ -306,7 +413,7 @@ public final class CollisionRegression {
         final ShipAPI ship = proxy(ShipAPI.class, (p, m, a) -> switch (m.getName()) {
             case "getVariant" -> variant;
             case "getMutableStats" -> stats;
-            case "getHullSize" -> converted ? HullSize.FIGHTER : HullSize.FRIGATE;
+            case "getHullSize" -> converted ? HullSize.FIGHTER : size;
             case "isFighter" -> converted;
             case "isAlive" -> alive;
             case "isHulk" -> !alive;
@@ -333,7 +440,7 @@ public final class CollisionRegression {
 
         void install() {
             mods.add(ID);
-            card.applyEffectsBeforeShipCreation(HullSize.FRIGATE, stats, ID);
+            card.applyEffectsBeforeShipCreation(size, stats, ID);
             card.applyEffectsAfterShipCreation(ship, ID);
         }
 

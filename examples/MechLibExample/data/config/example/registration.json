@@ -2,6 +2,8 @@
   "wingIds": [
     "talon_wing"
   ],
+  "squadAllowedHullSizes": ["FRIGATE"],
+  "fighterCollisionAllowedHullSizes": ["FRIGATE"],
   "squadDirectory": "data/config/example/squads/",
   "mechProfiles": {
     "mechlib_example_leader": {

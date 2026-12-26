@@ -2,6 +2,7 @@ package data.hullmods.combatsquad;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
+import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -146,6 +147,13 @@ public class Moci_CombatSquadConfigLoader {
         if (hull == null) return false;
         String parent = hull.getDParentHullId();
         return hasSquad(parent == null ? hull.getHullId() : parent);
+    }
+
+    /** Use the provider of the winning squad row, even for a leader from a different mod. */
+    public static Set<HullSize> allowedWingmanSizes(ShipHullSpecAPI leader) {
+        String id = leader == null ? null : leader.getDParentHullId();
+        if (id == null && leader != null) id = leader.getHullId();
+        return ContentRegistry.squadAllowedHullSizes(config.providers.get(id));
     }
 
     public static List<SquadMemberConfig> getSquadConfig(String leaderHullId) {

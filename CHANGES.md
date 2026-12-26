@@ -1,5 +1,14 @@
 # MechLib 版本记录
 
+## MechLib 1.3.1 · Starsector 0.98a
+
+- [舰级配置](docs/接入指南.md#允许的舰船级别)分别控制自定义僚机和 MS 战机碰撞，默认保持护卫舰限制。僚机选择页会列出适用舰级。
+- [Allowed hull sizes](docs/Unit-API.md#allowed-hull-sizes) let each provider select custom wingman and fighter collision classes independently. Both lists default to frigates.
+- 代码与原创素材许可加入 NO CLAUDE 排除和 TDM 退出声明。详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE.md)。
+
+- [浮游兵器出击修正](docs/Funnels.md#统一调整出击参数)支持全舰与单挂架两种范围。船插、技能和干扰效果可独立调整充能速度、移动速度、每组攻击轮数和在外时长。各船包按原有飞行与射击逻辑接入。
+- [Sortie modifiers](docs/Funnels.md#sortie-modifiers) add independent recharge, movement, attack count and active duration modifiers to `FunnelAPI`. Read them in your launcher controller. Existing damage and range calls remain available.
+
 ## MechLib 1.2.0 · Starsector 0.98a
 
 ### 大气层适性与浮游兵器 / Atmospheric adaptation and funnel weapons

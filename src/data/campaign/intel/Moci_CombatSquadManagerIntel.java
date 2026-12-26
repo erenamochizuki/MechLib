@@ -1753,11 +1753,14 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
         }
         info.addPara(csFormat("ship_select_prompt", "为机师 {name} 选择舰船：", "name", pilotName), opad, h, pilotName);
 
+        String sizes = Moci_CustomWingmanManager.allowedWingmanSizeNames(selectingShipCommanderId);
+        info.addPara(csFormat("ship_select_sizes", "可选舰级为 {sizes} 。", "sizes", sizes), pad, h, sizes);
+
         // 获取可指派的舰船列表
         List<FleetMemberAPI> assignableShips = Moci_CustomWingmanManager.getAssignableShips(selectingShipCommanderId);
 
         if (assignableShips.isEmpty()) {
-            info.addPara(csText("ship_select_empty", "没有可指派的舰船。舰船必须是护卫舰且部署点低于队长机。"),
+            info.addPara(csText("ship_select_none", "没有可指派的舰船。僚机的原始部署点不能超过队长机。"),
                     Misc.getGrayColor(), opad);
             info.addButton(csText("common_cancel", "取消"), "ship_cancel", 120, 20, opad);
             return;
@@ -1985,7 +1988,7 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
 
         // 僚机选择规则
         info.addPara(csText("help_section_select", "僚机选择规则"), opad, h, csText("help_section_select", "僚机选择规则"));
-        info.addPara(csFormat("help_select_1", "- {wingman} 必须是 {size} 级别", "wingman", Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t016", "僚机"), "size", Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t023", "护卫舰")), pad, h, Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t016", "僚机"), Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t023", "护卫舰"));
+        info.addPara(csText("help_select_sizes", "- 可用舰级由队长机的编队配置决定，详见僚机选择页。"), pad);
         info.addPara(csFormat("help_select_2", "- {wingman} 的 {stat} 不能超过 {leader} ",
                 "wingman", Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t016", "僚机"), "stat", Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t024", "原始部署点"), "leader", Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t017", "队长机")), pad, h, Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t016", "僚机"), Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t024", "原始部署点"), Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t017", "队长机"));
         info.addPara(csFormat("help_select_3", "- {wingman} 不能有 {captain} ", "wingman", Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t016", "僚机"), "captain", Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t020", "非默认军官")), pad, h, Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t016", "僚机"), Moci_TextLoader.getText("code_Moci_CombatSquadManagerIntel", "t020", "非默认军官"));

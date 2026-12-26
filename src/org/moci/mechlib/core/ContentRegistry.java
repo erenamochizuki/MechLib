@@ -2,6 +2,8 @@ package org.moci.mechlib.core;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import org.moci.mechlib.api.CollisionAPI;
 import org.moci.mechlib.api.AtmosphereAPI;
 import org.moci.mechlib.api.FunnelAPI;
@@ -22,6 +24,9 @@ public final class ContentRegistry {
     private static final Set<String> tags = new LinkedHashSet<>(), ids = new LinkedHashSet<>();
     private static final Map<String, Set<String>> support = new LinkedHashMap<>();
     private static final Map<String, MechProfile> profiles = new LinkedHashMap<>();
+    private static final Set<HullSize> DEFAULT_SIZES = Set.of(HullSize.FRIGATE);
+    private static final Map<String, Set<HullSize>> wingmanSizes = new LinkedHashMap<>();
+    private static final Map<String, Set<HullSize>> collisionSizes = new LinkedHashMap<>();
     private static boolean initialized;
     private ContentRegistry() {}
 
@@ -73,6 +78,10 @@ public final class ContentRegistry {
                         }
                     }
                     String directory = data.has("squadDirectory") ? data.getString("squadDirectory").trim() : "";
+                    var wingmen = sizes(data, "squadAllowedHullSizes", mod);
+                    var collision = sizes(data, "fighterCollisionAllowedHullSizes", mod);
+                    wingmanSizes.put(mod, wingmen);
+                    collisionSizes.put(mod, collision);
                     if (!directory.isEmpty()) squads.put(mod, directory.endsWith("/") ? directory : directory + "/");
                     if (!textFiles.isEmpty()) texts.put(mod, textFiles);
                     allies.forEach((leader, list) -> support.computeIfAbsent(leader, k -> new LinkedHashSet<>()).addAll(list));
@@ -101,6 +110,39 @@ public final class ContentRegistry {
             throw new IllegalStateException("[MechLib] Cannot read " + INDEX, ex);
         }
     }
+    // A bad optional list must not disable the provider or widen permissions.
+    private static Set<HullSize> sizes(JSONObject data, String key, String mod) {
+        if (data.isNull(key)) return DEFAULT_SIZES;
+        try {
+            var allowed = EnumSet.noneOf(HullSize.class);
+            for (String name : strings(data, key)) {
+                HullSize size = HullSize.valueOf(name.toUpperCase(Locale.ROOT));
+                if (size == HullSize.FIGHTER || size == HullSize.DEFAULT) {
+                    throw new IllegalArgumentException("Expected a ship class, got " + size);
+                }
+                allowed.add(size);
+            }
+            return allowed.isEmpty() ? DEFAULT_SIZES : Collections.unmodifiableSet(allowed);
+        } catch (JSONException | IllegalArgumentException ex) {
+            Global.getLogger(ContentRegistry.class).warn("[MechLib] Invalid " + mod + " / " + key
+                    + ", using FRIGATE", ex);
+            return DEFAULT_SIZES;
+        }
+    }
+
+    public static Set<HullSize> squadAllowedHullSizes(String provider) {
+        return wingmanSizes.getOrDefault(provider, DEFAULT_SIZES);
+    }
+
+    /** D-hulls use the undamaged hull's provider. Other skins keep their own source. */
+    public static boolean allowsFighterCollision(ShipHullSpecAPI hull, HullSize originalSize) {
+        var parent = hull == null ? null : hull.getDParentHull();
+        var owner = parent == null ? hull : parent;
+        var mod = owner == null ? null : owner.getSourceMod();
+        var sizes = mod == null ? DEFAULT_SIZES : collisionSizes.getOrDefault(mod.getId(), DEFAULT_SIZES);
+        return originalSize != null && sizes.contains(originalSize);
+    }
+
     // Either a single hint or a group requiring ALL listed hints. Fully validate before publishing.
     private static List<AIHints[]> hintGroups(JSONObject data, String key) throws JSONException {
         if (!data.has(key)) return List.of();

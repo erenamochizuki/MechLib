@@ -32,6 +32,8 @@ MISSION = 'MechLib_Flight'
 MODS = {'lw_lazylib', 'MagicLib', 'moci_mechlib', 'mechlib_example', 'moci_test_bridge'}
 REQUIRED = {'example-deployed', 'identity', 'squad-provider', 'example-profile', 'two-live-wingmen',
             'fighter-collision', 'collision-override', 'collision-restored', 'turret-enabled',
+            'destroyer-source', 'destroyer-fighter-collision', 'destroyer-wingman-eligible',
+            'provider-sizes-isolated', 'destroyer-not-turret',
             'turret-reserved', 'turret-owner', 'turret-docked', 'turret-released',
             'above-return-threshold', 'below-return-threshold', 'refit-request', 'single-berth',
             'refit-exclusive', 'duplicate-denied', 'approach', 'berth-occupied', 'landed',
@@ -150,6 +152,12 @@ def flight_units(bridge, game, mech, example):
     skin['builtInMods'][skin['builtInMods'].index('mechlib_mobile_suit')] = identity
     write_json(skin_path, skin)
 
+    # Only the staged example squad opts into destroyers. The test hull belongs to the bridge.
+    config_path = example / 'data/config/example/registration.json'
+    config = json.loads(config_path.read_text(encoding='utf-8-sig'))
+    config['squadAllowedHullSizes'] = ['FRIGATE', 'DESTROYER']
+    write_json(config_path, config)
+
     frame = 'mechlib_flight_frame'
     hull = json.loads((stock / 'hulls/enforcer.ship').read_text(encoding='utf-8-sig'))
     require(hull['hullId'] == 'enforcer' and (stock / 'variants/lasher/lasher_Standard.variant').is_file(),
@@ -168,11 +176,25 @@ def flight_units(bridge, game, mech, example):
         displayName='Flight frame', variantId=f'{frame}_Test', hullId=frame, hullMods=[], goalVariant=False,
         fluxVents=5, fluxCapacitors=5, modules=[{'CORE': 'lasher_Standard'}],
         weaponGroups=[dict(mode='LINKED', autofire=False, weapons={'WS 001': 'arbalest', 'WS 002': 'heavymg'})]))
+    # A separate original destroyer tests getSourceMod() and the actual ship-creation callback.
+    # It has no squad or officer. Keep its base DP within the example leader's allowance.
+    test_id = 'mechlib_flight_destroyer'
+    destroyer = json.loads((stock / 'hulls/enforcer.ship').read_text(encoding='utf-8-sig'))
+    destroyer.update(hullId=test_id, hullName='Flight destroyer', builtInMods=['mechlib_mobile_suit'])
+    write_json(data / f'hulls/{test_id}.ship', destroyer)
+    row.update(name='Flight destroyer', id=test_id, hints='UNBOARDABLE, HIDE_IN_CODEX',
+               **{'tech/manufacturer': 'MechLib', 'supplies/rec': '3'})
+    with (data / 'hulls/ship_data.csv').open('a', newline='', encoding='utf-8') as table:
+        csv.DictWriter(table, fieldnames=list(row)).writerow(row)
+    write_json(data / f'variants/{test_id}_Test.variant', dict(
+        displayName='Flight destroyer', variantId=f'{test_id}_Test', hullId=test_id, hullMods=[],
+        goalVariant=False, fluxVents=5, fluxCapacitors=5, weaponGroups=[]))
     registry = data / 'config/mechlib'
     write_row(registry / 'providers.csv', dict(modId='moci_test_bridge', config='data/config/mechlib/flight.json'))
     write_json(registry / 'flight.json', {
         'mobileSuitHullmods': [identity],
         'atmosphereHullmods': [identity],
+        'fighterCollisionAllowedHullSizes': ['DESTROYER'],
         'transformProfiles': {
             frame: dict(initialMode='soldier', modes=[
                 dict(id='soldier'), dict(id='fighter', transitionTime=.5, disabledSlots=['WS 001'],

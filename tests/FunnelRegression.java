@@ -15,6 +15,8 @@ import org.json.JSONObject;
 import org.lwjgl.util.vector.Vector2f;
 import org.moci.mechlib.api.AtmosphereAPI;
 import org.moci.mechlib.api.FunnelModifier;
+import org.moci.mechlib.api.FunnelSortieStats;
+import com.fs.starfarer.api.util.DynamicStatsAPI;
 import org.moci.mechlib.core.ContentRegistry;
 
 import java.lang.reflect.InvocationHandler;
@@ -36,6 +38,7 @@ public final class FunnelRegression {
         stacking();
         callbacks();
         linkedShips();
+        sorties();
         System.out.println("FunnelRegression: " + checks + " checks passed");
     }
 
@@ -216,6 +219,56 @@ public final class FunnelRegression {
         added.expect(later, 1f, 1f, 0f);
     }
 
+    private static void sorties() {
+        var a = new Unit();
+        var b = new Unit();
+        var left = a.gun(LAUNCHER_TAG).api;
+        var right = a.gun(LAUNCHER_TAG).api;
+        var other = b.gun(LAUNCHER_TAG).api;
+        var gun = a.gun(WEAPON_TAG).api;
+        var ordinary = a.gun(null).api;
+        var neutral = FunnelSortieStats.DEFAULT;
+        check(getSortieStats(null) == neutral && getShipSortieStats(null) == neutral
+                && getSortieStats(left) == neutral && a.mods.isEmpty() && a.data.isEmpty(), "inert read");
+        var skill = new FunnelSortieStats(2f, 1.5f, 2, 1.25f);
+        var slowdown = new FunnelSortieStats(.5f, .5f, -1, .8f);
+        setSortieModifier(a.stats, "skill", skill);
+        setSortieModifier(a.ship, "skill", skill);
+        check(getSortieStats(left).equals(skill) && getShipSortieStats(a.ship).equals(skill)
+                && getSortieStats(right) == getSortieStats(left), "pre-creation ship source, same-id replacement and cache");
+        check(getSortieStats(gun) == neutral && getSortieStats(ordinary) == neutral && getSortieStats(other) == neutral,
+                "output weapon, ordinary gun and other ships isolated");
+        check(!setLauncherModifier(ordinary, "effect", skill) && !setLauncherModifier(gun, "effect", skill),
+                "unmarked or output weapon rejected");
+        check(setLauncherModifier(left, "rack", slowdown), "rack source accepted");
+        var snapshot = getSortieStats(left);
+        check(snapshot.rechargeRateMult() == 1f && snapshot.moveSpeedMult() == .75f
+                && snapshot.attackCount(3) == 4 && snapshot.activeTimeMult() == 1f,
+                "positive/negative sources combine independently");
+        check(getSortieStats(left) == snapshot && getSortieStats(right).attackCount(3) == 5,
+                "unchanged rack cached, sibling untouched");
+        setSortieModifier(a.ship, "system", new FunnelSortieStats(0, 2f, 0));
+        check(getSortieStats(left).rechargeRateMult() == 0 && getSortieStats(right).moveSpeedMult() == 3f,
+                "temporary stop and speed stack");
+        removeSortieModifier(a.ship, "skill");
+        removeSortieModifier(a.stats, "system");
+        check(getSortieStats(left).equals(slowdown) && getSortieStats(right) == neutral
+                && snapshot.attackCount(3) == 4, "previous sortie snapshot stable, rack survives");
+        setLauncherModifier(left, "rack", new FunnelSortieStats(1f, 1f, -200));
+        check(getSortieStats(left).attackCount(3) == 1 && getSortieStats(left).attackCount(0) == 0, "attack floor");
+        setLauncherModifier(left, "rack", new FunnelSortieStats(1f, Float.MAX_VALUE, Integer.MAX_VALUE));
+        check(getSortieStats(left).moveSpeedMult() == 10f && getSortieStats(left).attackCount(3) == Integer.MAX_VALUE,
+                "bounded rates and no attack overflow");
+        removeLauncherModifier(left, "rack");
+        check(getSortieStats(left) == neutral && a.listeners.isEmpty(), "no damage listener or output stats");
+        reject(() -> setSortieModifier(a.ship, " ", skill));
+        reject(() -> new FunnelSortieStats(Float.NaN, 1f, 1));
+        reject(() -> new FunnelSortieStats(-.5f, 1f, 1));
+        reject(() -> new FunnelSortieStats(1f, 0f, 1));
+        reject(() -> new FunnelSortieStats(1f, Float.POSITIVE_INFINITY, 1));
+        reject(() -> new FunnelSortieStats(1f, 1f, 1, -1f));
+    }
+
     private static final class Unit {
         final Map<String, Object> data = new HashMap<>();
         final List<Object> listeners = new ArrayList<>();
@@ -226,7 +279,18 @@ public final class FunnelRegression {
         int owner;
         boolean alive = true, removed;
         final CombatEntityAPI target = proxy(CombatEntityAPI.class, (p, m, a) -> null);
+        final Map<String,StatBonus> mods = new HashMap<>();
+        final DynamicStatsAPI dynamic = proxy(DynamicStatsAPI.class, (p,m,a) -> switch (m.getName()) {
+            case "getMods" -> mods;
+            case "getMod" -> mods.computeIfAbsent((String)a[0], k -> new StatBonus());
+            default -> throw new AssertionError(m);
+        });
+        final MutableShipStatsAPI stats = proxy(MutableShipStatsAPI.class, (p,m,a) -> {
+            if ("getDynamic".equals(m.getName())) return dynamic;
+            throw new AssertionError(m);
+        });
         final ShipAPI ship = proxy(ShipAPI.class, (p, m, a) -> switch (m.getName()) {
+            case "getMutableStats" -> stats;
             case "getCustomData" -> data;
             case "setCustomData" -> data.put((String) a[0], a[1]);
             case "addListener" -> listeners.add(a[0]);

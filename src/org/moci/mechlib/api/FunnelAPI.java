@@ -1,6 +1,7 @@
 package org.moci.mechlib.api;
 
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.WeaponAPI.AIHints;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
@@ -18,6 +19,46 @@ public final class FunnelAPI {
     private static final Matches launchers = new Matches(LAUNCHER_TAG);
 
     private FunnelAPI() {}
+
+    /** Shipwide source, independent of weapon damage, range and native weapon-type bonuses. */
+    public static void setSortieModifier(ShipAPI ship, String sourceId, FunnelSortieStats modifier) {
+        if (ship != null) setSortieModifier(ship.getMutableStats(), sourceId, modifier);
+    }
+
+    /** Also usable in applyEffectsBeforeShipCreation. No combat entity required. */
+    public static void setSortieModifier(MutableShipStatsAPI stats, String sourceId, FunnelSortieStats modifier) {
+        FunnelSorties.set(stats, id(sourceId), Objects.requireNonNull(modifier));
+    }
+
+    public static void removeSortieModifier(ShipAPI ship, String sourceId) {
+        if (ship != null) removeSortieModifier(ship.getMutableStats(), sourceId);
+    }
+
+    public static void removeSortieModifier(MutableShipStatsAPI stats, String sourceId) {
+        FunnelSorties.remove(stats, id(sourceId));
+    }
+
+    /** Additional source on just one launcher instance. Its source IDs are local to that launcher. */
+    public static boolean setLauncherModifier(WeaponAPI launcher, String sourceId, FunnelSortieStats modifier) {
+        if (!isFunnelLauncher(launcher) || launcher.getShip() == null) return false;
+        FunnelSorties.set(launcher, id(sourceId), Objects.requireNonNull(modifier));
+        return true;
+    }
+
+    public static void removeLauncherModifier(WeaponAPI launcher, String sourceId) {
+        if (launcher != null && launcher.getShip() != null) FunnelSorties.remove(launcher, id(sourceId));
+    }
+
+    /** Query the command weapon, not its drone's gun. No effect on ordinary or unmarked weapons. */
+    public static FunnelSortieStats getSortieStats(WeaponAPI launcher) {
+        if (!isFunnelLauncher(launcher) || launcher.getShip() == null) return FunnelSortieStats.DEFAULT;
+        return FunnelSorties.read(launcher.getShip(), launcher);
+    }
+
+    /** Ship-only controllers without a physical launcher use the same sources, excluding rack-specific effects. */
+    public static FunnelSortieStats getShipSortieStats(ShipAPI ship) {
+        return ship == null ? FunnelSortieStats.DEFAULT : FunnelSorties.read(ship, null);
+    }
 
     public static void registerWeaponTag(String tag) { weapons.add(tag); }
     public static void registerLauncherTag(String tag) { launchers.add(tag); }

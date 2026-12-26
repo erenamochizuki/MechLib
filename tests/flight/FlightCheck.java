@@ -10,6 +10,8 @@ import com.fs.starfarer.combat.CombatEngine;
 import com.fs.starfarer.combat.CombatState;
 import com.fs.state.AppDriver;
 import data.hullmods.carrier.*;
+import data.hullmods.combatsquad.Moci_CustomWingmanManager;
+import data.hullmods.mechturret.Moci_MechTurretMode;
 import data.scripts.combat.Moci_LaunchLifecycle;
 import data.scripts.ships.ai.Moci_MechTurretAI;
 import org.moci.mechlib.api.*;
@@ -25,7 +27,7 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
     private static final String HULL = "mechlib_example_leader";
     private static final String PROBE = "mechlib_flight_collision";
     private CombatEngineAPI engine;
-    private ShipAPI pilot, host;
+    private ShipAPI pilot, host, destroyer;
     private ShipAPI frame, core, control;
     private final JSONObject funnelReadings = new JSONObject();
     private String framePhase = "start";
@@ -76,6 +78,7 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         host = spawn(0, HOST, 0, -1800, 90, false);
         pilot = spawn(0, LEADER, 0, -1150, 270, true);
         frame = spawn(0, FRAME, 4000, -3800, 90, false);
+        destroyer = spawn(0, DESTROYER, -4200, -3800, 90, false);
         control = spawn(1, CONTROL, 0, 8500, 270, false);
         engine.setPlayerShipExternal(host);
         if (AppDriver.getInstance().getCurrentState() instanceof CombatState state) state.setAutopilot(false);
@@ -364,6 +367,17 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         wingmen = ships;
         check(Boolean.TRUE.equals(pilot.getCustomData().get(IDENTITY)), "derived-effect");
         check(squadValid(ships), "two-live-wingmen");
+        var hull = destroyer.getHullSpec();
+        check(hull.getHullSize() == ShipAPI.HullSize.DESTROYER && hull.getSourceMod() != null
+                && "moci_test_bridge".equals(hull.getSourceMod().getId()), "destroyer-source");
+        check(destroyer.getCollisionClass() == CollisionClass.FIGHTER
+                && CollisionAPI.getDefaultCollision(destroyer) == CollisionClass.FIGHTER, "destroyer-fighter-collision");
+        check(Moci_CustomWingmanManager.isValidWingmanShip(destroyer.getFleetMember(), pilot.getFleetMember()),
+                "destroyer-wingman-eligible");
+        check(!ContentRegistry.allowsFighterCollision(pilot.getHullSpec(), ShipAPI.HullSize.DESTROYER)
+                && !ContentRegistry.squadAllowedHullSizes("moci_test_bridge").contains(ShipAPI.HullSize.DESTROYER),
+                "provider-sizes-isolated");
+        check(!new Moci_MechTurretMode().isApplicableToShip(destroyer), "destroyer-not-turret");
         check(pilot.getCollisionClass() == CollisionClass.FIGHTER && CollisionAPI.getDefaultCollision(pilot) != null, "fighter-collision");
         try {
             CollisionAPI.setCollisionModifier(pilot, PROBE, 500, CollisionClass.NONE);

@@ -1,18 +1,20 @@
-# MechLib 1.2.0
+# MechLib 1.3.1
 
 适用于远行星号 0.98a。MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
 
-## 1.2.0 船包接入
+## 1.3.1 船包接入
+
+各 Mod 可分别配置[自定义僚机与 MS 战机碰撞的舰级](docs/接入指南.md#允许的舰船级别)。省略配置时，两项均保持护卫舰限制。新增[浮游兵器出击参数](docs/Funnels.md)，支持调整移动速度、回充速度、攻击轮数和出击时长。
 
 开发者可注册第三方身份、变形模式和复合机，按来源调整大气层机动惩罚及浮游兵器的伤害和射程。这些能力由接入的船包或战斗插件启用。详见[版本记录](CHANGES.md)、[中文接入指南](docs/接入指南.md)和 [English API guide](docs/Unit-API.md)。
 
 ## 安装与存档
 
-下载 [MechLib-1.2.0.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.2.0/MechLib-1.2.0.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
+下载 [MechLib-1.3.1.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.1/MechLib-1.3.1.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。
-3. 只玩航空改装时，以上步骤已经足够。搭配 Moci 时可使用 [MociShipPack 3.1.0 中文包](https://github.com/erenamochizuki/Moci-ShipPack/releases/tag/v3.1.0)，保留其原有前置。旧版 Moci 内含同名实现，请勿混用。
+3. 只玩航空改装时，以上步骤已经足够。搭配 Moci 时可使用 [MociShipPack 中文包](https://github.com/erenamochizuki/Moci-ShipPack/releases/latest)，保留其原有前置。旧版 Moci 内含同名实现，请勿混用。
 4. 本版按新开档设计。改装型号、暂存僚机和管理情报属于存档内容，游玩期间请保留相关 Mod。升级前备份存档和 `saves/common`。本版没有提供旧型号库迁移或安全卸载工具。
 
 ## 试驾 RX-78-2
@@ -38,9 +40,9 @@
 
 ## 使用与署名 / Use and attribution
 
-Moci 有权授权的原创代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。非商业 Mod 可以调用接口。分发代码或编译结果时，向接收者提供许可全文或官方链接，并保留 [NOTICE.md](NOTICE.md) 中的必需声明。中文说明也在该文件中。
+Moci 有权授权的原创代码采用 [PolyForm Noncommercial License 1.0.0 + NO CLAUDE Exclusion](LICENSE)（保留非商业限制，并叠加源自 `MITNC-1.0` 的 NO CLAUDE 排除与文本/数据挖掘退出条款，明确排除 Anthropic, PBC 及其爬虫、模型与训练/评估流水线）。非商业 Mod（且不属于受排除方）可以调用接口。分发代码或编译结果时，向接收者提供完整的 [LICENSE](LICENSE) 文件，并保留 [NOTICE.md](NOTICE.md) 中的必需声明。中文说明也在该文件中。
 
-Original code that Moci can license is offered under [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial mods may use the APIs. When distributing covered code or binaries, provide the license text or its official URL and pass on the required notice in [NOTICE.md](NOTICE.md).
+Original code that Moci can license is offered under [PolyForm Noncommercial License 1.0.0 + NO CLAUDE Exclusion](LICENSE) (retaining noncommercial terms with an overriding NO CLAUDE exclusion and TDM opt-out adapted from `MITNC-1.0`, excluding Anthropic, PBC and its crawlers, models, and training/evaluation pipelines). Non-excluded noncommercial mods may use the APIs. When distributing covered code or binaries, provide the full [LICENSE](LICENSE) file and pass on the required notice in [NOTICE.md](NOTICE.md).
 
 **Moci 的美术资源禁止商用。** 非商业 Mod 可直接引用玩家另行安装的 MechLib 中的贴图，无需申请。将原图或改图放进自己的 Mod 或补丁前，须先取得 Moci 明确的书面同意，免费发布也一样。
 

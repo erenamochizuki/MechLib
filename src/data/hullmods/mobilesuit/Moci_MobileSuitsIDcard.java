@@ -104,9 +104,13 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 		if (ship == null || isSecondaryIdentity(ship) || shouldDisableAllEffects(ship.getMutableStats())) return;
 
 		collisionManager.initializeDefaultCollision(ship);
-		if (shouldApplyFrigateRules(ship.getMutableStats())) {
-			ship.setCustomData(FRIGATE_RULES_KEY, true);
-			ship.setCustomData(PD_MULT_KEY, frigatePointDefenseMultiplier());
+		// 舰级列表只决定碰撞。派生身份原有的护卫舰点防与战备规则保持独立。
+		ShipVariantAPI variant = ship.getMutableStats().getVariant();
+		boolean advanced = hasAdvancedFrigateHullmod(variant);
+		boolean light = variant.getHullSize() == HullSize.FRIGATE && !advanced;
+		if (light) ship.setCustomData(PD_MULT_KEY, frigatePointDefenseMultiplier());
+		if (!advanced && ContentRegistry.allowsFighterCollision(variant.getHullSpec(), variant.getHullSize())) {
+			ship.setCustomData(light ? FRIGATE_RULES_KEY : COLLISION_ONLY_KEY, true);
 			// 起飞或整备的临时修改结束后应立即回落到战机碰撞。
 			collisionManager.setDefaultCollision(ship, CollisionClass.FIGHTER);
 		}
