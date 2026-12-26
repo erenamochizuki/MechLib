@@ -25,6 +25,7 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
     static final String ID = "MechLib_Flight";
     static final String LEADER = "mechlib_example_leader_Test";
     static final String HOST = "mechlib_flight_astral";
+    static final String DESTROYER = "mechlib_flight_destroyer_Test";
     static final String FRAME = "mechlib_flight_frame_Test";
     static final String IDENTITY = "mechlib_flight_identity";
     static final String CONTROL = "atlas_Standard";
@@ -40,6 +41,7 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
         api.addToFleet(FleetSide.PLAYER, HOST, FleetMemberType.SHIP, true);
         api.addToFleet(FleetSide.PLAYER, LEADER, FleetMemberType.SHIP, false);
         api.addToFleet(FleetSide.PLAYER, FRAME, FleetMemberType.SHIP, false);
+        api.addToFleet(FleetSide.PLAYER, DESTROYER, FleetMemberType.SHIP, false);
         api.addToFleet(FleetSide.ENEMY, CONTROL, FleetMemberType.SHIP, false);
         api.initMap(-6000f, 6000f, -10000f, 10000f);
         api.setBackgroundSpriteName("graphics/backgrounds/background5.jpg");
