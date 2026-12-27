@@ -4,9 +4,9 @@ See [atmospheric adaptation and the ArmaA integration example](Atmosphere.md#eng
 
 ## Build and install
 
-Download [MechLib-1.3.1.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.1/MechLib-1.3.1.zip) and install the JAR and data together. If using the release archive, skip to step 4. To build from source, use JDK 17 and Maven 3.8 or later.
+Download [MechLib-1.3.2.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.2/MechLib-1.3.2.zip) and install the JAR and data together. If using the release archive, skip to step 4. To build from source, use JDK 17 and Maven 3.8 or later.
 
-1. Check the JAR names in [pom.xml](https://github.com/erenamochizuki/MechLib/blob/v1.3.1/pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
+1. Check the JAR names in [pom.xml](https://github.com/erenamochizuki/MechLib/blob/v1.3.2/pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
 2. From the MechLib root, run the following command with your paths. If you already have the default sibling Moci project layout, `mvn clean package` is sufficient.
 
 ```sh
@@ -101,5 +101,7 @@ Add a `STATION_MODULE` slot to the frame and assign the core variant in the fram
 - Set `manualEject` and `allowRedock` to true to enable the two commands. Both default to false. `CompositeUnitAPI.eject(frame)` detaches the actual module and transfers player control if piloting the frame. A hull threshold or fatal hit can eject it automatically. A dependent frame stays idle while separated. An autonomous frame can keep fighting.
 - `getCore(frame)` and `getFrame(core)` track the original pair. Fly back to that same living frame within the sum of both collision radii plus 50 units, then call `requestRedock(core)`. A rejected request returns false immediately. Reattaching below the threshold will not cause a loop.
 - Register a `CompositeListener` with `CompositeUnitAPI.addListener` to receive `onEject`, `onRedock` and campaign `onCoreSwapped` events. Keep campaign and combat objects out of application-level fields.
+- A core ejected through MechLib can retreat independently. At the end of each campaign engagement, MechLib saves the core's final hull, armor grid and limited ammo in its original slot, even if the frame retreated first. A destroyed core stays lost. Actual redocking returns the slot to vanilla handling. Settlement never fires `onRedock`, revives the frame or adds a fleet member. Vanilla repair, recovery and end-of-encounter ammo rules still apply.
+- Custom campaign dialogs should keep the normal `FleetEncounterContext.processEngagementResults` path. MechLib needs `reportPlayerEngagement` while deployment records are still available. Missions, simulations and autoresolve have no detached-core writeback.
 - For DP accounting add the built-in hullmod `mechlib_composite_frame` to the frame. Listed costs are flat additions before other DP multipliers. Include the starting core, using 0 if prepaid. Separation never charges DP again.
 - In an open market use `CompositeCampaignAPI.parkCore(key, variant)` for a detached loadout your mod owns. Consume your inventory item on success. Use a unique mod-prefixed key. `swapCore(frameMember, key)` exchanges it with the player's installed module at that market. `getParkedCores()` returns preview copies and `takeCore(key)` withdraws one loadout. Your mod owns the market UI, prices, officers and inventory. MechLib saves parked variants and tracks custom wing references across all markets. For your own storage, register a `VariantReferenceProvider` with `MechLibAPI.registerVariantProvider`.

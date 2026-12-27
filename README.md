@@ -1,16 +1,20 @@
-# MechLib 1.3.1
+# MechLib 1.3.2
 
 适用于远行星号 0.98a。MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
 
-## 1.3.1 船包接入
+## 1.3.2 复合机战役结算
 
-各 Mod 可分别配置[自定义僚机与 MS 战机碰撞的舰级](docs/接入指南.md#允许的舰船级别)。省略配置时，两项均保持护卫舰限制。新增[浮游兵器出击参数](docs/Funnels.md)，支持调整移动速度、回充速度、攻击轮数和出击时长。
+[复合机](docs/复合机.md#战役交战与撤退)的核心和外框可以分别撤退。存活的核心会带着实际结构、装甲和剩余弹药参加下一轮交战。核心被击毁时仍按损毁结算。
+
+## 船包接入
+
+各 Mod 可分别配置[自定义僚机与 MS 战机碰撞的舰级](docs/接入指南.md#允许的舰船级别)。省略配置时，两项均保持护卫舰限制。[浮游兵器出击参数](docs/Funnels.md)支持调整移动速度、回充速度、攻击轮数和出击时长。
 
 开发者可注册第三方身份、变形模式和复合机，按来源调整大气层机动惩罚及浮游兵器的伤害和射程。这些能力由接入的船包或战斗插件启用。详见[版本记录](CHANGES.md)、[中文接入指南](docs/接入指南.md)和 [English API guide](docs/Unit-API.md)。
 
 ## 安装与存档
 
-下载 [MechLib-1.3.1.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.1/MechLib-1.3.1.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
+下载 [MechLib-1.3.2.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.2/MechLib-1.3.2.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。

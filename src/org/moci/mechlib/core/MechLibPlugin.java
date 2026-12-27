@@ -45,15 +45,16 @@ public final class MechLibPlugin extends BaseModPlugin {
         Moci_AirSquadronCoordinator.register();
         Moci_CombatSquadConfigLoader.loadAllConfigs();
         Moci_CombatSquadManagerIntel.ensureRegistered();
-        installSquadListener();
+        installBattleListeners();
     }
 
-    @Override public void onNewGame() { installSquadListener(); }
+    @Override public void onNewGame() { installBattleListeners(); }
 
-    private static void installSquadListener() {
+    private static void installBattleListeners() {
         var sector = Global.getSector();
         for (var listener : new ArrayList<>(sector.getAllListeners())) {
-            if (listener instanceof Moci_CombatSquadBattleListener) sector.removeListener(listener);
+            if (listener instanceof Moci_CombatSquadBattleListener || listener instanceof CompositeEngagementListener)
+                sector.removeListener(listener);
         }
         var manager = sector.getListenerManager();
         if (manager != null) {
@@ -61,6 +62,7 @@ public final class MechLibPlugin extends BaseModPlugin {
                 manager.removeListener(listener);
             }
         }
+        sector.addTransientListener(new CompositeEngagementListener());
         sector.addTransientListener(new Moci_CombatSquadBattleListener());
     }
 }
