@@ -1,4 +1,4 @@
-# MechLib 1.3.2 简易接入示例
+# MechLib 1.3.3 简易接入示例
 
 在 [registration.json](data/config/example/registration.json) 中，`squadAllowedHullSizes` 和 `fighterCollisionAllowedHullSizes` 分别配置自定义僚机与机动兵器战机碰撞的舰级。示例显式使用默认值 `["FRIGATE"]`。若要增加驱逐舰，可将对应列表改为 `["FRIGATE", "DESTROYER"]`。
 

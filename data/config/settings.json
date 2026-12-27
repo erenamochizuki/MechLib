@@ -5,6 +5,12 @@
   },
   "graphics": {
     "mechlib": {
+      "dock_brackets": "graphics/fx/mechlib/dock_brackets.png",
+      "dock_bearing": "graphics/fx/mechlib/dock_bearing.png",
+      "dock_arc": "graphics/fx/mechlib/dock_arc.png",
+      "dock_limit": "graphics/fx/mechlib/dock_limit.png",
+      "refit_guides": "graphics/fx/mechlib/refit_guides.png",
+      "refit_lights": "graphics/fx/mechlib/refit_lights.png",
       "turret_arrow": "graphics/fx/mechlib/turret_arrow.png",
       "turret_circle": "graphics/fx/mechlib/turret_circle.png",
       "rx78_glow": "graphics/mechlib/rx78/fx/rx78_glow.png",

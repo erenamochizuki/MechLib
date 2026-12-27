@@ -4,6 +4,7 @@ import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.combat.listeners.DamageTakenModifier;
+import com.fs.starfarer.api.impl.campaign.DModManager;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.combat.CombatEngine;
@@ -66,6 +67,13 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         var fleet = engine.getFleetManager(side);
         var member = fleet.getReservesCopy().stream().filter(m -> variant.equals(m.getVariant().getHullVariantId()))
             .findFirst().orElseThrow(() -> new IllegalStateException("Missing reserve " + variant));
+        if (damaged && (LEADER.equals(variant) || FRAME.equals(variant))) {
+            var copy = member.getVariant().clone();
+            if (!DModManager.setDHull(copy)) throw new IllegalStateException("Expected intact " + variant);
+            copy.addPermaMod("increased_maintenance");
+            member.setVariant(copy, false, false);
+            member.updateStats();
+        }
         ShipAPI ship = fleet.spawnFleetMember(member, new Vector2f(x, y), angle, 0f);
         ship.setCRAtDeployment(1f);
         ship.setCurrentCR(1f);
@@ -83,12 +91,19 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         engine.setPlayerShipExternal(host);
         if (AppDriver.getInstance().getCurrentState() instanceof CombatState state) state.setAutopilot(false);
         engine.setPaused(false);
-        check(HULL.equals(pilot.getHullSpec().getHullId()) && LEADER.equals(pilot.getVariant().getHullVariantId())
+        String leaderHull = pilot.getHullSpec().getHullId();
+        if (damaged) {
+            check(HULL.equals(pilot.getHullSpec().getDParentHullId()) && DModManager.getNumDMods(pilot.getVariant()) == 1
+                    && !CombatSquadAPI.hasSquad("lasher"), "damaged-leader");
+            check("mechlib_flight_frame".equals(frame.getHullSpec().getDParentHullId())
+                    && DModManager.getNumDMods(frame.getVariant()) == 1, "damaged-frame");
+        }
+        check((damaged ? HULL + "_default_D" : HULL).equals(leaderHull) && LEADER.equals(pilot.getVariant().getHullVariantId())
             && pilot != engine.getPlayerShip() && pilot.getShipAI() != null, "example-deployed");
         check(CollisionAPI.isMobileSuit(pilot.getVariant()) && !CollisionAPI.isMobileSuit(host.getVariant()), "identity");
         check(IDENTITY.equals(CollisionAPI.getPrimaryMobileSuitHullmod(pilot.getVariant()))
             && !pilot.getVariant().hasHullMod(CollisionAPI.MOBILE_SUIT_ID), "derived-identity");
-        check(CombatSquadAPI.hasSquad(HULL) && EXPECTED.equals(CombatSquadAPI.getDefaultWingmanVariants(HULL))
+        check(CombatSquadAPI.hasSquad(leaderHull) && EXPECTED.equals(CombatSquadAPI.getDefaultWingmanVariants(leaderHull))
             && EXPECTED.equals(CombatSquadAPI.getWingmanVariants(pilot)), "squad-provider");
         var profile = ContentRegistry.profile(pilot);
         check(profile.landing() && Math.abs(profile.refitHull() - 0.65f) < .001f, "example-profile");
@@ -493,7 +508,8 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         var data = new JSONObject().put("seconds", time).put("phase", phase);
         data.put("framePhase", framePhase).put("ejects", ejects).put("redocks", redocks).put("modeChanges", modeChanges);
         if (engine.getPlayerShip() != null) data.put("player", engine.getPlayerShip().getId());
-        if (frame != null) data.put("frame", frame.getId()).put("frameAlive", alive(frame)).put("mode", TransformAPI.getMode(frame));
+        if (frame != null) data.put("frame", frame.getId()).put("frameHull", frame.getHullSpec().getHullId())
+            .put("frameAlive", alive(frame)).put("mode", TransformAPI.getMode(frame));
         if (core != null) data.put("core", core.getId()).put("coreAlive", alive(core))
             .put("coreAI", core.getShipAI() != null).put("coreParent", core.getParentStation() == frame);
         if (ejectionPoint != null) data.put("coreManeuvered", coreManeuvered).put("coreTarget", coreTarget)
@@ -504,7 +520,8 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
         var ships = new JSONArray();
         for (var wing : CombatSquadAPI.getWingmen(pilot)) ships.put(new JSONObject().put("id", wing.getId())
             .put("variant", wing.getVariant().getHullVariantId()).put("slot", wing.getCustomData().get("Moci_WingmanIndex")));
-        return data.put("leader", pilot.getId()).put("variant", pilot.getVariant().getHullVariantId()).put("wingmen", ships)
+        return data.put("leader", pilot.getId()).put("leaderHull", pilot.getHullSpec().getHullId())
+            .put("variant", pilot.getVariant().getHullVariantId()).put("wingmen", ships)
             .put("collision", pilot.getCollisionClass().name()).put("hull", pilot.getHullLevel()).put("host", host.getId())
             .put("turret", MechTurretAPI.isActive(pilot)).put("docked", MechTurretAPI.isDocked(pilot))
             .put("state", tracker == null ? "IDLE" : tracker.getState().name()).put("berth", berth)

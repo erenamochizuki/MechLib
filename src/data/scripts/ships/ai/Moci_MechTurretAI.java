@@ -1,23 +1,18 @@
 package data.scripts.ships.ai;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CollisionClass;
 import com.fs.starfarer.api.combat.CombatAssignmentType;
-import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.CombatFleetManagerAPI;
 import com.fs.starfarer.api.combat.CombatTaskManagerAPI;
-import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.DeployedFleetMemberAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAIPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipCommand;
 import com.fs.starfarer.api.combat.ShipEngineControllerAPI;
-import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
-import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
@@ -29,6 +24,7 @@ import data.hullmods.carrier.Moci_MobileSuitRepairTracker;
 import data.hullmods.carrier.Moci_RefitPolicy;
 import data.hullmods.mechturret.Moci_MechTurretMode;
 import data.scripts.combat.Moci_LaunchLifecycle;
+import data.scripts.combat.Moci_NavigationIndicator;
 import data.scripts.combatsquad.Moci_SquadRecallController;
 import data.scripts.util.Moci_TextLoader;
 import org.lazywizard.lazylib.MathUtils;
@@ -38,7 +34,6 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.util.vector.Vector2f;
 import org.moci.mechlib.api.CompositeUnitAPI;
 
-import java.awt.Color;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -66,15 +61,6 @@ public class Moci_MechTurretAI extends BasicShipAI {
     private static final float MEDIUM_AI_REDOCK_DELAY_AFTER_RELEASE = 5f;
     private static final float TARGET_SEARCH_INTERVAL_MIN = 0.8f;
     private static final float TARGET_SEARCH_INTERVAL_MAX = 1.25f;
-    private static final float SLOT_INDICATOR_BASE_SCALE = 0.25f;
-    private static final float SLOT_INDICATOR_CIRCLE_SPIN_RATE = 72f;
-    private static final float SLOT_INDICATOR_ARROW_SPIN_RATE = 180f;
-    private static final float SLOT_INDICATOR_READY_ALPHA = 0.55f;
-    private static final float SLOT_INDICATOR_DISMISS_DURATION = 0.25f;
-    private static final float SLOT_INDICATOR_CIRCLE_DISMISS_SCALE = 0.9f;
-    private static final float SLOT_INDICATOR_ARROW_DISMISS_SCALE = 0.75f;
-    private static final Color SLOT_INDICATOR_READY_COLOR = new Color(170, 255, 195);
-    private static final Color SLOT_INDICATOR_DISMISS_COLOR = new Color(255, 96, 96);
 
     /**
      * 炮塔模式下的自动补弹间隔，单位为秒。
@@ -253,7 +239,9 @@ public class Moci_MechTurretAI extends BasicShipAI {
         if (ally.isPhased() || ally.getCollisionClass() != CollisionClass.SHIP) {
             return false;
         }
-        if (ally.getHullSpec().hasTag("Moci_CannotDock")) {
+        var hull = ally.getHullSpec();
+        var parent = hull.getDParentHull();
+        if (hull.hasTag("Moci_CannotDock") || (parent != null && parent.hasTag("Moci_CannotDock"))) {
             return false;
         }
         if (ally.getMaxSpeed() * 0.75f > ship.getMaxSpeed()) {
@@ -876,71 +864,6 @@ public class Moci_MechTurretAI extends BasicShipAI {
         }
     }
 
-    /** 预览跟随挂点，确认自动导航后在最后的位置变红、缩小并淡出。 */
-    private static final class DockSlotIndicator extends BaseCombatLayeredRenderingPlugin {
-        private final ShipAPI owner;
-        private final SpriteAPI circle = Global.getSettings().getSprite("mechlib", "turret_circle");
-        private final SpriteAPI arrow = Global.getSettings().getSprite("mechlib", "turret_arrow");
-        private final float circleWidth = circle.getWidth() * SLOT_INDICATOR_BASE_SCALE;
-        private final float circleHeight = circle.getHeight() * SLOT_INDICATOR_BASE_SCALE;
-        private final float arrowWidth = arrow.getWidth() * SLOT_INDICATOR_BASE_SCALE;
-        private final float arrowHeight = arrow.getHeight() * SLOT_INDICATOR_BASE_SCALE;
-        private CombatEntityAPI anchor;
-        private float facing;
-        private float circleAngle;
-        private float arrowAngle;
-        private boolean dismissing;
-        private float progress;
-        private boolean expired;
-
-        private DockSlotIndicator(ShipAPI owner) {
-            super(CombatEngineLayers.ABOVE_SHIPS_LAYER);
-            this.owner = owner;
-        }
-
-        private void follow(Vector2f position, float facing) {
-            if (anchor == null) anchor = Global.getCombatEngine().addLayeredRenderingPlugin(this);
-            anchor.getLocation().set(position);
-            this.facing = facing;
-        }
-
-        @Override
-        public void advance(float amount) {
-            if (expired || Global.getCombatEngine().isPaused()) return;
-            circleAngle -= amount * SLOT_INDICATOR_CIRCLE_SPIN_RATE;
-            arrowAngle -= amount * SLOT_INDICATOR_ARROW_SPIN_RATE;
-            if (dismissing) {
-                progress = Math.min(1f, progress + amount * (1f / SLOT_INDICATOR_DISMISS_DURATION));
-                expired = progress >= 1f;
-            }
-        }
-
-        @Override
-        public boolean isExpired() {
-            return expired || !owner.isAlive() || Global.getCombatEngine().getPlayerShip() != owner
-                    || !Global.getCombatEngine().isEntityInPlay(owner);
-        }
-
-        @Override
-        public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            if (isExpired() || anchor == null) return;
-            Color color = dismissing ? SLOT_INDICATOR_DISMISS_COLOR : SLOT_INDICATOR_READY_COLOR;
-            float alpha = SLOT_INDICATOR_READY_ALPHA * (1f - progress) * viewport.getAlphaMult();
-            draw(circle, circleWidth, circleHeight, SLOT_INDICATOR_CIRCLE_DISMISS_SCALE, circleAngle, color, alpha);
-            draw(arrow, arrowWidth, arrowHeight, SLOT_INDICATOR_ARROW_DISMISS_SCALE, arrowAngle, color, alpha);
-        }
-
-        private void draw(SpriteAPI sprite, float width, float height, float endScale, float angle, Color color, float alpha) {
-            float scale = 1f + (endScale - 1f) * progress;
-            sprite.setSize(width * scale, height * scale);
-            sprite.setAngle(facing + angle);
-            sprite.setColor(color);
-            sprite.setAlphaMult(alpha);
-            sprite.setAdditiveBlend();
-            sprite.renderAtCenter(anchor.getLocation().x, anchor.getLocation().y);
-        }
-    }
-
     public static class dockListener implements AdvanceableListener {
         private final ShipAPI ship;
         private boolean dock = false;
@@ -965,7 +888,6 @@ public class Moci_MechTurretAI extends BasicShipAI {
         private boolean pressed = false;
         private float mediumAIPursuitCooldownRemaining = 0f;
         private float mediumAINoEnemyTimer = 0f;
-        private DockSlotIndicator slotIndicator;
         private boolean hideIndicatorForCommittedTurretProcess = false;
         private ShipAPI previewTargetShip = null;
         private WeaponSlotAPI previewSlot = null;
@@ -1198,28 +1120,12 @@ public class Moci_MechTurretAI extends BasicShipAI {
         }
 
         private void clearSlotIndicator() {
-            if (slotIndicator != null) {
-                slotIndicator.expired = true;
-                slotIndicator = null;
-            }
-        }
-
-        private void showSlotIndicator(ShipAPI host, WeaponSlotAPI selectedSlot) {
-            Vector2f position = host == null || !host.isAlive() || selectedSlot == null
-                    ? null : selectedSlot.computePosition(host);
-            if (position == null) {
-                clearSlotIndicator();
-                return;
-            }
-            if (slotIndicator == null || slotIndicator.isExpired()) slotIndicator = new DockSlotIndicator(ship);
-            slotIndicator.follow(position, selectedSlot.computeMidArcAngle(host));
+            Moci_NavigationIndicator.clearTurret(ship);
         }
 
         public void notifyPlayerTurretAutopilotEngaged() {
             if (targetShip == null || slot == null || hideIndicatorForCommittedTurretProcess) return;
-            showSlotIndicator(targetShip, slot);
-            if (slotIndicator != null) {
-                slotIndicator.dismissing = true;
+            if (Moci_NavigationIndicator.turret(ship, targetShip, slot, true)) {
                 hideIndicatorForCommittedTurretProcess = true;
             }
         }
@@ -1231,7 +1137,7 @@ public class Moci_MechTurretAI extends BasicShipAI {
             } else if (autopilotOn && targetShip != null) {
                 notifyPlayerTurretAutopilotEngaged();
             } else if (selectedTargetPrefersTurret && selectedTarget == previewTargetShip) {
-                showSlotIndicator(previewTargetShip, previewSlot);
+                Moci_NavigationIndicator.turret(ship, previewTargetShip, previewSlot, false);
             } else {
                 clearSlotIndicator();
             }

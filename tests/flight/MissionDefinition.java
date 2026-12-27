@@ -11,8 +11,6 @@ import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.mission.*;
 import com.fs.starfarer.loading.SpecStore;
 import com.fs.starfarer.title.TitleScreenState;
-import com.fs.starfarer.title.Object.L;
-import com.fs.starfarer.title.Object.Oo0O;
 import com.fs.state.AppDriver;
 import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 import java.lang.invoke.MethodHandles;
@@ -20,7 +18,7 @@ import java.lang.invoke.MethodType;
 import java.util.List;
 import org.json.JSONObject;
 
-/** RC8 only. Never accept a mission until the private launcher's fresh title handshake. */
+/** Never accept a mission until the private launcher's fresh title handshake. */
 public final class MissionDefinition implements MissionDefinitionPlugin {
     static final String ID = "MechLib_Flight";
     static final String LEADER = "mechlib_example_leader_Test";
@@ -31,6 +29,7 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
     static final String CONTROL = "atlas_Standard";
     static String run;
     static boolean armed;
+    static boolean damaged;
 
     @Override public void defineMission(MissionDefinitionAPI api) {
         api.initFleet(FleetSide.PLAYER, "Flight", FleetGoal.ATTACK, false);
@@ -69,8 +68,11 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
                 long left = request.getLong("deadline") - System.currentTimeMillis();
                 if (!owner.matches("[0-9a-f]{32}") || !owner.equals(request.getString("run")) || left <= 0 || left > 15000) return;
                 run = owner;
-                if (!settings.getVersionString().endsWith("0.98a-RC8") || settings.getModManager().isModEnabled("moci_shippack"))
-                    throw new IllegalStateException("Expected standalone RC8");
+                damaged = request.optBoolean("damaged");
+                boolean rc10 = settings.getVersionString().endsWith("0.98.5a-RC10");
+                if ((!rc10 && !settings.getVersionString().endsWith("0.98a-RC8"))
+                        || settings.getModManager().isModEnabled("moci_shippack"))
+                    throw new IllegalStateException("Expected standalone RC8 or RC10");
                 var panel = settings.createCustom(1, 1, new BaseCustomUIPanelPlugin() {
                     private boolean sent;
                     @Override public void advance(float seconds) {
@@ -79,7 +81,7 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
                         try {
                             if (System.currentTimeMillis() > request.getLong("deadline") || title.isTransitioningToNextState()
                                 || AppDriver.getInstance().getCurrentState() != title) throw new IllegalStateException("Title changed");
-                            accept(title);
+                            accept(title, rc10);
                         } catch (Throwable e) {
                             if (e instanceof VirtualMachineError fatal) throw fatal;
                             if (e instanceof ThreadDeath death) throw death;
@@ -92,13 +94,20 @@ public final class MissionDefinition implements MissionDefinitionPlugin {
         }
 
         // The same title-screen adapter as Lab's Moci_LabMission, isolated from its scene globals.
-        private static void accept(TitleScreenState title) throws Throwable {
-            var all = MethodHandles.publicLookup().findStatic(SpecStore.class, "new", MethodType.methodType(List.class));
+        private static void accept(TitleScreenState title, boolean rc10) throws Throwable {
+            // RC10's mission class is named "for", which cannot be referenced directly in Java.
+            var lookup = MethodHandles.publicLookup();
+            var spec = Class.forName("com.fs.starfarer.title." + (rc10 ? "C.N" : "Object.Oo0O"));
+            var mission = Class.forName("com.fs.starfarer.title." + (rc10 ? "C.for" : "Object.L"));
+            var all = lookup.findStatic(SpecStore.class, "new", MethodType.methodType(List.class));
+            var id = lookup.findVirtual(spec, "\u00d500000", MethodType.methodType(String.class));
+            var create = lookup.findConstructor(mission, MethodType.methodType(void.class, spec));
+            var accept = lookup.findVirtual(TitleScreenState.class, "missionAccepted", MethodType.methodType(void.class, mission));
             for (Object item : (List<?>) all.invoke()) {
-                if (item instanceof Oo0O spec && ID.equals(spec.\u00d500000())) {
-                    L mission = new L(spec);
+                if (spec.isInstance(item) && ID.equals(id.invoke(item))) {
+                    Object selected = create.invoke(item);
                     armed = true;
-                    title.missionAccepted(mission);
+                    accept.invoke(title, selected);
                     return;
                 }
             }

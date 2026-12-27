@@ -1,10 +1,13 @@
-# MechLib 1.3.2
+# MechLib 1.3.3
 
-适用于远行星号 0.98a。MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
+MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
 
-## 1.3.2 复合机战役结算
+## 1.3.3 更新
 
-[复合机](docs/复合机.md#战役交战与撤退)的核心和外框可以分别撤退。存活的核心会带着实际结构、装甲和剩余弹药参加下一轮交战。核心被击毁时仍按损毁结算。
+- 0.98a-RC8 与 0.98.5a-RC10 共用一份 JAR。修复新版航空中队无法注册改装联队的问题。
+- [带 D 插的舰船](docs/接入指南.md#损坏舰体与皮肤)沿用损坏前的配置，皮肤仍可单独登记。
+- 打捞外框时保留幸存分离核心的结构值。船包可按外框开启 [`keepCoreOnFrameLoss`](docs/复合机.md#玩家损失外框后)，允许核心独立入队并扣除一次部署战备，默认关闭。
+- 炮塔指示显示射界和朝向，整备引导灯直接标在可用泊位。两种模式都用发光边框提示接管。
 
 ## 船包接入
 
@@ -14,7 +17,12 @@
 
 ## 安装与存档
 
-下载 [MechLib-1.3.2.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.2/MechLib-1.3.2.zip) 即可试驾 RX-78-2。另一个下载包 MechLibExample 仅供开发者测试联队授权和双僚机。
+按游戏版本选择一个主包，内含 RX-78-2 试驾任务。示例包仅供开发者测试联队授权和双僚机，需要同时安装对应的主包。
+
+| 游戏版本 | 玩家主包 | 开发者可选示例 |
+|---|---|---|
+| 0.98a-RC8 | [MechLib-1.3.3-0.98a-RC8.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.3/MechLib-1.3.3-0.98a-RC8.zip) | [MechLibExample-1.3.3-0.98a-RC8.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.3/MechLibExample-1.3.3-0.98a-RC8.zip) |
+| 0.98.5a-RC10 | [MechLib-1.3.3-0.98.5a-RC10.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.3/MechLib-1.3.3-0.98.5a-RC10.zip) | [MechLibExample-1.3.3-0.98.5a-RC10.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.3/MechLibExample-1.3.3-0.98.5a-RC10.zip) |
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。
@@ -41,6 +49,8 @@
 - 机体可以从友军航母弹射，战斗中按结构、战备和弹药情况返航。选中可接纳的友舰，使用自动导航可以指定返航目标。整备中母舰发生异常时会中止或紧急释放。
 - 安装“炮塔模式”的机体可停靠友军空置的大型炮塔槽。可选四档主动程度。手动模式下选中友舰、用鼠标指定槽位并开启自动导航。默认 B 键释放或禁止停靠，Z 键在整备和炮塔之间切换。以游戏内提示及当前键位为准。
 - 已接入编队的队长机可携带两架默认僚机。打开管理页可以编组、指派及归还机体，训练机师并配置技能。集结键默认由 MagicLib 分配。
+
+手动驾驶时选中友舰，发光的绿色卡扣标出可停靠的炮塔槽，金色刻度和白色方向标显示炮塔射界与中线。整备模式下，蓝色引导灯跟随母舰上的实际空泊位。预览不占位，若该位置被占用会改选其他空位。边框缓慢放大缩小。自动导航接管后，指示器在实际挂点或泊位闪白收拢。
 
 ## 使用与署名 / Use and attribution
 

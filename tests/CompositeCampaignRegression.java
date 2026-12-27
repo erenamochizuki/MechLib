@@ -44,10 +44,13 @@ public final class CompositeCampaignRegression {
         }));
         marketStorage();
         swap();
+        damagedCores();
         System.out.println("CompositeCampaignRegression: " + checks + " checks passed");
     }
 
     private static void loadProviders() throws Exception {
+        var ordinary = new CompositeProfile("PARENT", true, 0f, false, false);
+        CompositeUnitAPI.registerFrame("custom", ordinary);
         var rows = new JSONArray().put(new JSONObject().put("modId", "pack").put("config", "units.json"));
         var mods = fake(ModManagerAPI.class, (n,a) -> n.equals("isModEnabled"));
         var data = new JSONObject("""
@@ -56,7 +59,9 @@ public final class CompositeCampaignRegression {
                   "transformProfiles":{"pilot":{"initialMode":"a","modes":[{"id":"a"}]}},
                   "compositeProfiles":{"frame":{"moduleSlotId":"CORE","coreDependent":true,
                     "manualEject":true,"allowRedock":true,"ejectHullFraction":0.25,
-                    "coreDeploymentPoints":{"pilot":0,"heavy":4}}}
+                    "coreDeploymentPoints":{"pilot":0,"heavy":4}},
+                    "custom_default_D":{"moduleSlotId":"CORE","manualEject":true,"keepCoreOnFrameLoss":true,
+                    "coreDeploymentPoints":{"heavy":7}}}
                 }
                 """);
         Global.setSettings(fake(SettingsAPI.class, (n,a) -> switch (n) {
@@ -66,6 +71,13 @@ public final class CompositeCampaignRegression {
             default -> null;
         }));
         ContentRegistry.initialize();
+        check(CompositeUnitAPI.getProfile("custom") == ordinary
+                && CompositeUnitAPI.getProfile("custom_default_D").manualEject()
+                && getExtraDeploymentPoints(new Variant("custom_default_D", core("heavy")).api) == 7f,
+                "an earlier parent registration must not hide a provider's explicit D-hull row");
+        check(!ordinary.keepCoreOnFrameLoss() && !CompositeUnitAPI.getProfile("frame_default_D").keepCoreOnFrameLoss()
+                && CompositeUnitAPI.getProfile("custom_default_D").keepCoreOnFrameLoss(),
+                "independent cores are opt-in for Java and JSON, including damaged models");
         check(new CompositeProfile("CORE", true, .25f, true, true).equals(CompositeUnitAPI.getProfile("frame")),
                 "JSON frame profile");
         check(TransformAPI.getProfile("pilot") != null && CollisionAPI.isMobileSuit(fake(ShipVariantAPI.class,
@@ -164,6 +176,31 @@ public final class CompositeCampaignRegression {
         CompositeUnitAPI.removeListener(listener);
         check(swapCore(member, "b_slot") && "pilot".equals(frame.coreId()) && events.size() == 1
                 && frame.dp.getFlatBonus() == 1f, "prepaid core clears only its own DP and unsubscribes");
+    }
+
+    private static void damagedCores() {
+        Frame frame = new Frame();
+        fleet.add(frame.api);
+        frame.variant = new Variant("frame_default_D", core("pilot_default_D")).api;
+        check(parkCore("damaged", core("heavy_default_D")) && !swapCore(frame.api, "damaged"),
+                "damaged frame cannot evade the DP hullmod requirement");
+        var paid = new Variant("frame_default_D", core("pilot_default_D"));
+        paid.dpHullmod = true;
+        frame.variant = paid.api;
+        check(swapCore(frame.api, "damaged") && getExtraDeploymentPoints(frame.variant) == 4f
+                && frame.dp.getFlatBonus() == 5f, "frame and core both inherit their DP rules");
+        check("heavy_default_D".equals(frame.coreId())
+                && "pilot_default_D".equals(getParkedCores().get("damaged").getHullSpec().getHullId()),
+                "exchange preserves actual damaged loadouts");
+        check(parkCore("skin", core("heavy_skin_default_D")) && !swapCore(frame.api, "skin"),
+                "damaged skin remains unlisted");
+        registerCore("frame", "heavy_default_D", 0f);
+        check(getExtraDeploymentPoints(frame.variant) == 0f, "explicit zero cost overrides inherited cost");
+        CompositeUnitAPI.registerFrame("free", CompositeUnitAPI.getProfile("frame"));
+        frame.variant = new Variant("free_default_D", core("heavy")).api;
+        check(parkCore("same", core("heavy_default_D")) && swapCore(frame.api, "same")
+                && swapCore(frame.api, "same") && !swapCore(frame.api, "skin"),
+                "no cost table allows the same hull in either damage state only");
     }
 
     private static ShipVariantAPI core(String hull) { return new Variant(hull, null).api; }

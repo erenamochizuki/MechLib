@@ -30,6 +30,7 @@ import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.scripts.util.Moci_AIRestoreUtil;
 import org.magiclib.subsystems.drones.PIDController;
 import org.moci.mechlib.api.CollisionAPI;
+import org.moci.mechlib.core.HullIds;
 
 public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
     // 与原版新建预设舰船时的初始 CR 一致。暂存舰船仍使用机师加成后的最大 CR。
@@ -664,11 +665,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
             return "unknown";
         }
 
-        String hullId = ship.getHullSpec().getDParentHullId();
-        if (hullId == null || hullId.isEmpty()) {
-            hullId = ship.getHullSpec().getHullId();
-        }
-        return safeValue(hullId);
+        return safeValue(HullIds.undamagedId(ship.getHullSpec()));
     }
 
     private String getHullId(FleetMemberAPI member) {
@@ -676,11 +673,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
             return "unknown";
         }
 
-        String hullId = member.getHullSpec().getDParentHullId();
-        if (hullId == null || hullId.isEmpty()) {
-            hullId = member.getHullSpec().getHullId();
-        }
-        return safeValue(hullId);
+        return safeValue(HullIds.undamagedId(member.getHullSpec()));
     }
 
     private String getHullIdFromVariantId(String variantId) {
@@ -694,11 +687,7 @@ public class Moci_CombatSquadCombatPlugin extends BaseEveryFrameCombatPlugin {
                 return "unknown";
             }
 
-            String hullId = variant.getHullSpec().getDParentHullId();
-            if (hullId == null || hullId.isEmpty()) {
-                hullId = variant.getHullSpec().getHullId();
-            }
-            return safeValue(hullId);
+            return safeValue(HullIds.undamagedId(variant.getHullSpec()));
         } catch (Exception ex) {
             return "unknown";
         }

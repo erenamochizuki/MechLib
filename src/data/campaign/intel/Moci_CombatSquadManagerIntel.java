@@ -21,6 +21,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import data.campaign.fighter.Moci_FighterLoadoutService;
 import data.campaign.fighter.ui.Moci_AirSquadronDialog;
+import data.hullmods.combatsquad.Moci_CombatSquadConfigLoader;
 import data.hullmods.combatsquad.Moci_CombatSquadOfficierManager;
 import data.hullmods.combatsquad.Moci_CombatSquadPilotConfig;
 import data.hullmods.combatsquad.Moci_CombatSquadTextRegistry;
@@ -1010,8 +1011,7 @@ public class Moci_CombatSquadManagerIntel extends BaseIntelPlugin {
     private String defaultWingmanVariant(PersonAPI leader, int index) {
         FleetMemberAPI ship = findShipByOfficer(leader);
         if (ship == null || ship.getHullSpec() == null || index < 0) return null;
-        String parent = ship.getHullSpec().getDParentHullId();
-        String hullId = parent != null ? parent : ship.getHullSpec().getHullId();
+        String hullId = Moci_CombatSquadConfigLoader.squadId(ship.getHullSpec());
         for (Moci_CombatSquadOfficierManager.SquadMember slot :
                 Moci_CombatSquadOfficierManager.getSquadConfigFromFile(hullId)) {
             if (index < slot.count) return slot.variantId;

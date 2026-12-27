@@ -23,7 +23,8 @@ record CompositeConfig(CompositeProfile profile, Map<String, Float> costs) {
                     entry.has("coreDependent") && entry.getBoolean("coreDependent"),
                     entry.has("ejectHullFraction") ? (float) entry.getDouble("ejectHullFraction") : 0f,
                     entry.has("manualEject") && entry.getBoolean("manualEject"),
-                    entry.has("allowRedock") && entry.getBoolean("allowRedock"));
+                    entry.has("allowRedock") && entry.getBoolean("allowRedock"),
+                    entry.has("keepCoreOnFrameLoss") && entry.getBoolean("keepCoreOnFrameLoss"));
             Map<String, Float> costs = new LinkedHashMap<>();
             if (entry.has("coreDeploymentPoints")) {
                 JSONObject values = entry.getJSONObject("coreDeploymentPoints");
@@ -45,12 +46,11 @@ record CompositeConfig(CompositeProfile profile, Map<String, Float> costs) {
     }
 
     void register(String hull, String mod) {
-        if (CompositeUnitAPI.getProfile(hull) != null) {
+        if (!CompositeUnitAPI.registerFrameIfAbsent(hull, profile)) {
             Global.getLogger(CompositeConfig.class).warn("[MechLib] Duplicate composite profile for "
                     + hull + " in " + mod + "; keeping first");
             return;
         }
-        CompositeUnitAPI.registerFrame(hull, profile);
         costs.forEach((core, dp) -> CompositeCampaignAPI.registerCore(hull, core, dp));
     }
 }

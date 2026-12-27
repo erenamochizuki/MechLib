@@ -597,7 +597,10 @@ public class Moci_RepairBayScript implements AdvanceableListener {
      * @return 如果有空闲修理舱返回true
      */
     public boolean hasVacancy(){
-        return getVacancy()!=null;
+        for (int i = 0; i < repairBays.size(); i++) {
+            if (repairBaysStatus.get(repairBays.get(i)).isAvailableFor(null)) return true;
+        }
+        return false;
     }
 
     /** 从接近到出舱动画完成始终持有同一预约，直接读状态以免重复计数。 */

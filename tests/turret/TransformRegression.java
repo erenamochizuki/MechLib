@@ -147,6 +147,19 @@ public final class TransformRegression {
         check("park".equals(getMode(ship)), "refit forces docking mode");
     }
 
+    private static void damagedHull() {
+        var f = new TurretFixture();
+        f.mech.dParent = "mech";
+        var plugin = driver();
+        plugin.advance(.1f, List.of());
+        check(getProfile("mech_default_D") == getProfile("mech") && f.mech.speed.getPercentMod() == -20f,
+                "combat driver starts the parent mode on a damaged hull");
+        check(requestMode(f.ship, "fighter"), "damaged hull accepts mode requests");
+        plugin.advance(2f, List.of());
+        check("fighter".equals(getMode(f.ship)) && f.mech.speed.getPercentMod() == 40f,
+                "damaged hull completes the transition");
+    }
+
     private static void turret() {
         var f = low(.6f);
         var plugin = driver();
@@ -214,6 +227,7 @@ public final class TransformRegression {
             check(loaded.toRealPath().equals(Path.of(args[0]).toRealPath()), "wrong JAR for " + type);
         }
         load();
+        damagedHull();
         modes();
         turret();
         composite();

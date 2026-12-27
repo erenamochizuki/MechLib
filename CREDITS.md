@@ -1,5 +1,9 @@
 # MechLib · 署名与素材清单 / Credits
 
+**gomarz** 在 [PR #9](https://github.com/erenamochizuki/MechLib/pull/9) 中贡献了复合机打捞时恢复核心结构、外框损失时可选保留独立核心的实现，并反馈了 D 插舰体与新版联队注册问题。
+
+**gomarz** contributed the composite recovery and optional independent core logic in PR #9 and reported the D-hull and fighter registry issues.
+
 **Moci** 设计并开发了 MechLib。以下 11 张 PNG 由 Moci 原创。航空中队图标为 Moci 基于原版的改作，单列于[第三方声明](THIRD-PARTY-NOTICES.md)。
 
 Moci designed and developed MechLib and created the 11 original PNGs below. The air squadron icon is a separate adaptation of a Starsector asset.
@@ -13,6 +17,8 @@ Moci designed and developed MechLib and created the 11 original PNGs below. The 
 示例包 MechLibExample 由 Moci 编写，使用原版舰船和联队引用。示例的接入配置可按 [LICENSE](LICENSE) 改写。以上图片适用[素材使用许可](ASSET-LICENSE.md)。
 
 Moci wrote MechLibExample using references to game ships and wings. Its integration templates may be adapted under [LICENSE](LICENSE). The images above are subject to the [asset terms](ASSET-LICENSE.md).
+
+停靠指示器另有六张随库贴图，位于 `graphics/fx/mechlib/`。炮塔模式使用 `dock_brackets.png`、`dock_arc.png`、`dock_limit.png` 和 `dock_bearing.png`，整备模式使用 `refit_guides.png` 和 `refit_lights.png`。旧版圆环与箭头保留给已有引用。
 
 ## RX-78-2 教学机 / Tutorial mech
 

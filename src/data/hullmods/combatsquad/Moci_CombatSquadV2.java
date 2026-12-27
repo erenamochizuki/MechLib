@@ -45,8 +45,7 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
     public static List<SquadMember> getSquadConfig(ShipAPI ship) {
         if (ship == null || ship.getHullSpec() == null) return List.of();
         
-        String hullId = ship.getHullSpec().getDParentHullId();
-        if (hullId == null) hullId = ship.getHullSpec().getHullId();
+        String hullId = Moci_CombatSquadConfigLoader.squadId(ship.getHullSpec());
         List<SquadMember> defaults = Moci_CombatSquadOfficierManager.getSquadConfigFromFile(hullId);
         if (defaults.isEmpty() || !usesCustomSquad(ship)) return defaults;
         String commanderId = ship.getCaptain().getId();
@@ -90,11 +89,7 @@ public class Moci_CombatSquadV2 extends BaseHullMod {
     private static int getTotalSquadSize(com.fs.starfarer.api.combat.ShipVariantAPI variant) {
         if (variant == null || variant.getHullSpec() == null) return 0;
         
-        // 使用getDParentHullId()获取基础船体ID
-        String hullId = variant.getHullSpec().getDParentHullId();
-        if (hullId == null) {
-            hullId = variant.getHullSpec().getHullId();
-        }
+        String hullId = Moci_CombatSquadConfigLoader.squadId(variant.getHullSpec());
         
         List<SquadMember> config = Moci_CombatSquadOfficierManager.getSquadConfigFromFile(hullId);
         if (config == null) return 0;

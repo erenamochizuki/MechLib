@@ -18,7 +18,12 @@ import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
+import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.HintPanelAPI;
+import com.fs.starfarer.api.ui.PositionAPI;
+import com.fs.starfarer.api.ui.UIComponentAPI;
+import com.fs.starfarer.api.ui.UIPanelAPI;
+import com.fs.starfarer.api.util.FaderUtil;
 
 /**
  * 航空中队编辑器的市场访问规则：只有玩家当前真正在与某个市场交互时，该市场的子市场才算
@@ -189,6 +194,31 @@ public final class Moci_FighterMarketAccess {
         public HintPanelAPI getHintPanel() {
             return null;
         }
+
+        // 0.98.5a makes CoreUIAPI a UIPanelAPI. This query object is never attached to a screen.
+        // Omit @Override here so the same source still compiles against 0.98a's two-method interface.
+        public List<UIComponentAPI> getChildrenCopy2() { return new ArrayList<>(); }
+        public UIPanelAPI getParent() { return null; }
+        public PositionAPI getPosition() { return null; }
+        public float getX() { return 0f; }
+        public float getY() { return 0f; }
+        public float getWidth() { return 0f; }
+        public float getHeight() { return 0f; }
+        public float getOpacity() { return 0f; }
+        public void setPosition2(PositionAPI position) {}
+        public void setParent2(UIPanelAPI parent) {}
+        public void setOpacity(float opacity) {}
+        public void processInput(List<InputEventAPI> events) {}
+        public void advance(float amount) {}
+        public void render(float alphaMult) {}
+        public void focusLost() {}
+        public PositionAPI createPosition() { return null; }
+        public PositionAPI addComponent(UIComponentAPI child) { return null; }
+        public UIComponentAPI wrapAndAdd(UIComponentAPI child, FaderUtil fader) { return null; }
+        public void removeComponent(UIComponentAPI child) {}
+        public void bringComponentToTop(UIComponentAPI child) {}
+        public void sendToBottom(UIComponentAPI child) {}
+        public void clearChildren() {}
     }
 
     /** 已注册武器的单件货物栈；调用方先确认武器已注册。工厂尚未初始化时返回 null。 */

@@ -1,5 +1,15 @@
 # MechLib 版本记录
 
+## MechLib 1.3.3 · Starsector 0.98a-RC8 / 0.98.5a-RC10
+
+- [复合机战后回收](docs/复合机.md#玩家损失外框后)保留幸存分离核心的真实结构值。可选 `keepCoreOnFrameLoss` 让核心在外框损失后独立入队，默认关闭。入队时按核心单次部署的 CR 消耗扣减战备。感谢 gomarz 的贡献。
+- 炮塔预览采用呼吸式卡扣与射界刻度，蓝色引导灯预览真实整备泊位。仅在接管时预约，若原泊位不可用则改选空位。自动导航接管后闪白收拢。
+- Recovering a player frame restores the surviving ejected core's hull. Optional `keepCoreOnFrameLoss` retains the core as a ship at the cost of one deployment's CR. Thanks to gomarz for the contribution. The turret guide shows the firing arc. The refit guide follows an available berth without reserving it until autopilot engages.
+
+- 带 D 插的舰船沿用损坏前的机体、小队、变形、大气层适性和复合机配置。换芯和部署点按外框与核心分别匹配，保留原装配和 D 插。
+- 同一份 JAR 支持 0.98a-RC8 和 0.98.5a-RC10 的航空中队注册、武器 OP 计算及市场交易检查。按游戏版本打包见[构建与验证](docs/构建与验证.md)。
+- Damaged hulls inherit their original registrations, including separate registrations for skins. One JAR supports the fighter loadout registries in 0.98a-RC8 and 0.98.5a-RC10.
+
 ## MechLib 1.3.2 · Starsector 0.98a
 
 - [复合机](docs/复合机.md#战役交战与撤退)修复了存活的分离核心在战役结算时被判定损毁的问题。核心和外框可以分别撤退，下一轮交战保留核心的实际战损和有限弹药。

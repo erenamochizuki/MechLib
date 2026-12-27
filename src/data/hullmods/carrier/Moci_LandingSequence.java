@@ -18,6 +18,7 @@ import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.ai.Moci_ReturnToCarrierModule;
+import data.scripts.combat.Moci_NavigationIndicator;
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.scripts.ships.ai.Moci_MechTurretAI;
 import data.scripts.util.Moci_TextLoader;
@@ -79,6 +80,7 @@ public class Moci_LandingSequence extends BaseHullMod {
     private static final float REFIT_SEARCH_INTERVAL_MAX = 1.25f;
     private static final float FULL_MAP_REFIT_SEARCH_DISTANCE = 10000f;
     private static final String REFIT_SEARCH_CACHE_KEY = "Moci_AutomaticRefitTargetCache";
+    private static final String PREVIEW_BAY_KEY = "mechlib_player_refit_preview_bay";
     private static final String REFIT_SEARCH_NEXT_TIME_KEY = "Moci_AutomaticRefitTargetNextCheck";
     private static final String RETURN_TO_CARRIER_MODULE_KEY = "Moci_ReturnToCarrierModuleInstance";
     private static final String WINGMAN_REFIT_LAST_NEED_STATE_KEY = "Moci_WingmanRefitLastNeedState";
@@ -154,6 +156,9 @@ public class Moci_LandingSequence extends BaseHullMod {
 
         ShipAPI selectedTarget = ship.getShipTarget();
         boolean selectedFriendly = selectedTarget != null && selectedTarget.getOwner() == ship.getOwner();
+        if ((!isPlayerShip || !selectedFriendly) && ship.getCustomData().containsKey(PREVIEW_BAY_KEY)) {
+            clearRefitPreview(ship);
+        }
         if (isPlayerShip && selectedFriendly) {
             Moci_MechTurretAI.advancePlayerNavigationModeSwitch(ship, selectedTarget);
             boolean landingAvailable = canManualLandOnTarget(ship, selectedTarget);
@@ -162,12 +167,13 @@ public class Moci_LandingSequence extends BaseHullMod {
                     && Moci_MechTurretAI.canUseAsTurretHost(ship, selectedTarget);
             boolean allowLanding = shouldUseRefitModeForSelectedTarget(
                     ship, selectedTarget, landingAvailable, turretAvailable);
-            if (ship.getShipAI() != null && allowLanding) {
-                Moci_RepairBayScript script = Moci_RepairBayHullModEffect.ensureRepairBayScript(selectedTarget);
-                if (script != null) {
-                    Moci_LandingAI.startLanding(ship, script.getVacancyFor(ship, null));
-                }
-            } else if (!turretFeatureEnabled) {
+            boolean commit = ship.getShipAI() != null;
+            if (!allowLanding) {
+                clearRefitPreview(ship);
+            } else {
+                updatePlayerRefit(ship, selectedTarget, commit);
+            }
+            if (!(commit && allowLanding) && !turretFeatureEnabled) {
                 engine.maintainStatusForPlayerShip("Moci_CarrierTarget",
                         Global.getSettings().getSpriteName("ui", "icon_tactical_bdeck"),
                         Moci_TextLoader.getText(TEXT_ID,
@@ -182,6 +188,31 @@ public class Moci_LandingSequence extends BaseHullMod {
             }
         }
         clearReturnToCarrierModule(ship);
+    }
+
+    private static void clearRefitPreview(ShipAPI ship) {
+        ship.removeCustomData(PREVIEW_BAY_KEY);
+        Moci_NavigationIndicator.clearRefit(ship);
+    }
+
+    /** Preview a physical berth without claiming it. Only startLanding may reserve it. */
+    private static void updatePlayerRefit(ShipAPI ship, ShipAPI carrier, boolean commit) {
+        var script = Moci_RepairBayScript.getInstance(carrier);
+        if (script == null) {
+            clearRefitPreview(ship);
+            return;
+        }
+        Object previous = ship.getCustomData().get(PREVIEW_BAY_KEY);
+        var bay = previous instanceof Moci_RepairBayScript.Moci_RepairBay b ? b : null;
+        var status = script.getBay(bay);
+        if (status == null || !status.isAvailableFor(ship)) bay = script.getVacancyFor(ship, null);
+        if (bay == null || (commit && !Moci_LandingAI.startLanding(ship, bay))) {
+            clearRefitPreview(ship);
+            return;
+        }
+        if (commit) ship.removeCustomData(PREVIEW_BAY_KEY);
+        else if (previous != bay) ship.setCustomData(PREVIEW_BAY_KEY, bay);
+        Moci_NavigationIndicator.refit(ship, carrier, bay.getLocation(), bay.getFacing(), commit);
     }
 
     /** 返回展示给玩家的原因，说明该舰船为什么无法开始新一轮整备。 */

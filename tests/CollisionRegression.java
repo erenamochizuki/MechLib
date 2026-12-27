@@ -23,6 +23,8 @@ import data.scripts.combat.Moci_CollisionStateManager;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.moci.mechlib.api.CollisionAPI;
+import org.moci.mechlib.api.CombatSquadAPI;
+import org.moci.mechlib.api.MechProfile;
 import org.moci.mechlib.core.ContentRegistry;
 
 import java.lang.reflect.InvocationHandler;
@@ -63,6 +65,8 @@ public final class CollisionRegression {
                 switch ((String) a[1]) {
                     case "test_pack" -> data.put("mobileSuitHullmods", new JSONArray().put("test_from_json"));
                     case "custom" -> data.put("squadAllowedHullSizes", new JSONArray().put(" DESTROYER ").put("cruiser"))
+                            .put("mechProfiles", new JSONObject().put("custom_leader", new JSONObject()
+                                    .put("collisionImmunity", false).put("landing", false).put("refitHull", .9)))
                             .put("fighterCollisionAllowedHullSizes", new JSONArray().put("CAPITAL_SHIP").put("DESTROYER"));
                     case "empty" -> data.put("squadAllowedHullSizes", new JSONArray())
                             .put("fighterCollisionAllowedHullSizes", JSONObject.NULL);
@@ -290,6 +294,15 @@ public final class CollisionRegression {
         }
         var parent = hull("other", "custom_leader", HullSize.CRUISER, 10, null);
         var leader = member(hull("other", "custom_leader_d", HullSize.CRUISER, 10, parent));
+        var damaged = new Ship();
+        damaged.spec = leader.getHullSpec();
+        check(ContentRegistry.profile(damaged.ship).equals(new MechProfile(false, true, false, .9f, .4f)),
+                "D-parent restores collision, landing and refit settings");
+        damaged.spec = hull("other", "custom_leader_default_D", HullSize.CRUISER, 10, null);
+        check(!ContentRegistry.profile(damaged.ship).landing() && CombatSquadAPI.hasSquad("custom_leader_default_D")
+                && CombatSquadAPI.getDefaultWingmanVariants("custom_leader_default_D").equals(List.of("a", "b"))
+                && Moci_CombatSquadConfigLoader.allowedWingmanSizes(damaged.spec).contains(HullSize.DESTROYER),
+                "string and spec fallbacks agree for a damaged leader without metadata");
         check(Moci_CustomWingmanManager.isValidWingmanShip(destroyer, leader), "provider allows equal DP destroyer");
         check(Moci_CustomWingmanManager.isValidWingmanShip(cruiser, leader), "provider allows cruiser");
         check(!Moci_CustomWingmanManager.isValidWingmanShip(frigate, leader), "list replaces default");
@@ -412,6 +425,7 @@ public final class CollisionRegression {
                 m.getName().equals("isOverloaded") ? overloaded : empty(m.getReturnType()));
         final ShipAPI ship = proxy(ShipAPI.class, (p, m, a) -> switch (m.getName()) {
             case "getVariant" -> variant;
+            case "getHullSpec" -> spec;
             case "getMutableStats" -> stats;
             case "getHullSize" -> converted ? HullSize.FIGHTER : size;
             case "isFighter" -> converted;

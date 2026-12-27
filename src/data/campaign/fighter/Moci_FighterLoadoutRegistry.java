@@ -21,8 +21,7 @@ import com.fs.starfarer.api.loading.FighterWingSpecAPI;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
 
 /**
- * 原版战机变体表 / 联队规格表的运行时写入封装：变体在 com.fs.starfarer.loading.B（键 HullVariantSpec.getHullVariantId()），
- * 联队在 com.fs.starfarer.loading.K（键 wing id）；入口是 B.put(HullVariantSpec)（带 boolean 的重载等价 false）与 K.put(String, FighterWingSpec)。
+ * 战机变体和联队规格使用各自的原版注册表。两版的变体入口相同，联队入口和原始武器 OP 字段见 ENGINE_LAYOUTS。
  * 重名会抛 already exists，注册前必须判重；SettingsAPI.putSpec 写的是 SpecStore 分桶表，与这两张私有 Map 不通，只能直接写。
  * 目标方法名被混淆（当前均为 o00000），故按精确 MethodType 签名匹配（含返回值），内省不可用时退回候选名 FALLBACK_NAMES。
  * 脚本类引用 java.lang.reflect.* 会被脚本类加载器抛 SecurityException，因此调用改用 java.lang.invoke、取名改用 java.beans。
@@ -46,9 +45,16 @@ public class Moci_FighterLoadoutRegistry {
     private static final String LOG_PREFIX = "Moci-AirSquadron|loadout|";
 
     private static final String VARIANT_STORE_CLASS = "com.fs.starfarer.loading.B";
-    private static final String WING_STORE_CLASS = "com.fs.starfarer.loading.K";
     private static final String VARIANT_SPEC_CLASS = "com.fs.starfarer.loading.specs.HullVariantSpec";
     private static final String WING_SPEC_CLASS = "com.fs.starfarer.loading.specs.FighterWingSpec";
+
+    // Both builds round getOrdnancePointCost(null) before the editor can apply its ceiling.
+    // Match the wing writer by signature, then read the field written by setOrdnancePointCost.
+    private record EngineLayout(String wingStore, String weaponOp) {}
+    private static final EngineLayout[] ENGINE_LAYOUTS = {
+            new EngineLayout("com.fs.starfarer.loading.K", "\u00f8\u00d30000"), // 0.98a-RC8
+            new EngineLayout("com.fs.starfarer.loading.o0o" + "O".repeat(253), "class.Object") // 0.98.5a-RC10
+    };
 
     /** Introspector 不可用时的兜底候选名（0.98a-RC8 实测值）。 */
     private static final String[] FALLBACK_NAMES = { "o00000" };
@@ -90,7 +96,6 @@ public class Moci_FighterLoadoutRegistry {
             variantSpecClass = Class.forName(VARIANT_SPEC_CLASS);
             Class<?> wingSpecClass = Class.forName(WING_SPEC_CLASS);
             Class<?> variantStoreClass = Class.forName(VARIANT_STORE_CLASS);
-            Class<?> wingStoreClass = Class.forName(WING_STORE_CLASS);
 
             // 单参数版本等价于 flag=false（重名即抛），优先用它。
             variantPut = findStatic(variantStoreClass, MethodType.methodType(void.class, variantSpecClass));
@@ -105,20 +110,14 @@ public class Moci_FighterLoadoutRegistry {
                 return false;
             }
 
-            wingPut = findStatic(wingStoreClass, MethodType.methodType(void.class, String.class, wingSpecClass));
-            if (wingPut == null) {
-                unavailableReason = Moci_TextLoader.getText("code_Moci_FighterLoadoutRegistry", "t003", "未找到联队规格注册方法（K.put(String, FighterWingSpec)）");
+            if (!bindWingStore(wingSpecClass)) {
+                unavailableReason = Moci_TextLoader.getText("code_Moci_FighterLoadoutRegistry", "t003", "未找到兼容的联队规格注册方法");
+                logWarn(unavailableReason);
                 return false;
             }
 
             wingSpecConstructor = MethodHandles.lookup()
                     .findConstructor(wingSpecClass, MethodType.methodType(void.class));
-
-            // 0.98 rounds even getOrdnancePointCost(null). Read the same float its setter writes,
-            // including runtime changes made by other mods, before applying our own ceiling.
-            nativeWeaponSpec = Class.forName("com.fs.starfarer.loading.specs.BaseWeaponSpec");
-            rawWeaponOp = MethodHandles.privateLookupIn(nativeWeaponSpec, MethodHandles.lookup())
-                    .findVarHandle(nativeWeaponSpec, "\u00f8\u00d30000", float.class);
 
             available = true;
             unavailableReason = null;
@@ -130,6 +129,27 @@ public class Moci_FighterLoadoutRegistry {
             logWarn("战机改装注册入口初始化失败：" + unavailableReason);
         }
         return available;
+    }
+
+    private static boolean bindWingStore(Class<?> wingSpec) throws ReflectiveOperationException {
+        MethodType signature = MethodType.methodType(void.class, String.class, wingSpec);
+        for (EngineLayout layout : ENGINE_LAYOUTS) {
+            Class<?> store;
+            try {
+                store = Class.forName(layout.wingStore());
+            } catch (ClassNotFoundException otherBuild) {
+                continue;
+            }
+            MethodHandle put = findStatic(store, signature);
+            if (put == null) continue;
+            Class<?> weapon = Class.forName("com.fs.starfarer.loading.specs.BaseWeaponSpec");
+            rawWeaponOp = MethodHandles.privateLookupIn(weapon, MethodHandles.lookup())
+                    .findVarHandle(weapon, layout.weaponOp(), float.class);
+            nativeWeaponSpec = weapon;
+            wingPut = put;
+            return true;
+        }
+        return false;
     }
 
     static float rawWeaponOp(WeaponSpecAPI spec) {

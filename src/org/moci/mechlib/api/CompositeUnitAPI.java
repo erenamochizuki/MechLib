@@ -3,8 +3,10 @@ package org.moci.mechlib.api;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import org.moci.mechlib.core.HullIds;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,17 +26,28 @@ public final class CompositeUnitAPI {
         profiles.put(id(hullId), Objects.requireNonNull(profile));
     }
 
+    /** Provider defaults compete only for the same exact ID. D-parent fallback applies at lookup time. */
+    public static boolean registerFrameIfAbsent(String hullId, CompositeProfile profile) {
+        return profiles.putIfAbsent(id(hullId), Objects.requireNonNull(profile)) == null;
+    }
+
     private static String id(String value) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException("Missing frame hull id");
         return value.trim();
     }
 
     public static boolean hasProfiles() { return !profiles.isEmpty(); }
-    public static CompositeProfile getProfile(String hullId) { return profiles.get(hullId); }
+    public static CompositeProfile getProfile(String hullId) {
+        return profiles.get(HullIds.key(hullId, profiles.keySet()));
+    }
+
+    /** Prefer this over string lookup when the spec has an explicit D-parent. */
+    public static CompositeProfile getProfileForHull(ShipHullSpecAPI hull) {
+        return profiles.get(HullIds.key(hull, profiles.keySet()));
+    }
 
     private static CompositeProfile profile(ShipAPI frame) {
-        return profiles.isEmpty() || frame == null || frame.getHullSpec() == null
-                ? null : profiles.get(frame.getHullSpec().getHullId());
+        return profiles.isEmpty() || frame == null ? null : getProfileForHull(frame.getHullSpec());
     }
 
     /** The same combat entity is returned while mounted and while flying independently. */

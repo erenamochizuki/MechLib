@@ -11,6 +11,7 @@ import com.fs.starfarer.api.fleet.FleetMemberType;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.loading.VariantSource;
 import com.fs.starfarer.api.util.Misc;
+import org.moci.mechlib.core.HullIds;
 
 /**
  * CombatSquad自定义僚机舰船管理器
@@ -294,10 +295,7 @@ public class Moci_CustomWingmanManager {
         if (hasOfficer(candidate)) return false;
         
         // 7. 排除一些特殊舰船类型 - 使用D-hull兼容的方式
-        String hullId = candidate.getHullSpec().getDParentHullId();
-        if (hullId == null) {
-            hullId = candidate.getHullSpec().getHullId();
-        }
+        String hullId = HullIds.undamagedId(candidate.getHullSpec());
         if (hullId.contains("_Station") || hullId.contains("_Base")) return false;
         
         // 8. 检查制造商类型限制
@@ -387,11 +385,7 @@ public class Moci_CustomWingmanManager {
         String nameKey = getNameKey(commanderId, pilotIndex);
         String dpKey = getDpKey(commanderId, pilotIndex);
         
-        // 使用D-hull兼容的方式获取Hull ID
-        String hullId = ship.getHullSpec().getDParentHullId();
-        if (hullId == null) {
-            hullId = ship.getHullSpec().getHullId();
-        }
+        String hullId = HullIds.undamagedId(ship.getHullSpec());
         String variantId = ship.getVariant().getHullVariantId(); // 保存原始变体ID，即使是临时的
         String displayName = ship.getHullSpec().getHullNameWithDashClass();
         int deploymentPoints = (int) ship.getHullSpec().getSuppliesToRecover(); // 使用原始DP
@@ -618,10 +612,7 @@ public class Moci_CustomWingmanManager {
                 boolean alreadyExists = false;
                 for (FleetMemberAPI existingShip : playerFleet.getFleetData().getMembersListCopy()) {
                     // 使用D-hull兼容的方式比较Hull ID
-                    String existingHullId = existingShip.getHullSpec().getDParentHullId();
-                    if (existingHullId == null) {
-                        existingHullId = existingShip.getHullSpec().getHullId();
-                    }
+                    String existingHullId = HullIds.undamagedId(existingShip.getHullSpec());
                     
                     if (existingHullId.equals(customShip.hullId) && 
                         existingShip.getVariant().getHullVariantId().equals(customShip.variantId)) {

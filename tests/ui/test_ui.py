@@ -63,7 +63,7 @@ def main():
     parser.add_argument('--jar', type=Path, default=ROOT / 'jars/MechLib.jar')
     parser.add_argument('--jdk', type=Path, help='JDK 17 home (default: JAVA_HOME or PATH)')
     parser.add_argument('--moci', nargs='?', type=Path, const=ROOT.parent / 'Moci/MociShipPack', help='include MociShipPack directory')
-    parser.add_argument('--script-loader', action='store_true', help='use the 0.98a script class loader in an isolated JVM')
+    parser.add_argument('--script-loader', action='store_true', help='use the selected game script class loader in an isolated JVM')
     parser.add_argument('--missing-csv', action='store_true', help='also test an incomplete third-party squad directory')
     args = parser.parse_args()
     home = args.jdk or os.environ.get('JAVA_HOME')

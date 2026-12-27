@@ -2,6 +2,7 @@ package org.moci.mechlib.core;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -41,11 +42,17 @@ public final class TransformRuntime {
     }
 
     public static boolean hasProfiles() { return !profiles.isEmpty(); }
-    public static TransformProfile profile(String hullId) { return profiles.get(hullId); }
+    public static TransformProfile profile(String hullId) {
+        return profiles.get(HullIds.key(hullId, profiles.keySet()));
+    }
+
+    public static TransformProfile profileForHull(ShipHullSpecAPI hull) {
+        return profiles.get(HullIds.key(hull, profiles.keySet()));
+    }
 
     public static TransformRuntime get(ShipAPI ship) {
         if (ship == null || !ship.isAlive() || ship.isHulk() || ship.getHullSpec() == null) return null;
-        TransformProfile profile = profiles.get(ship.getHullSpec().getHullId());
+        TransformProfile profile = profileForHull(ship.getHullSpec());
         if (profile == null) return null;
         if (ship.getCustomData().get(KEY) instanceof TransformRuntime state) {
             if (state.profile == profile) return state;
