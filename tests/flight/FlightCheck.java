@@ -312,6 +312,9 @@ public final class FlightCheck extends BaseEveryFrameCombatPlugin {
                     && modeChanges == 2, "transform-restored");
                 check(CompositeUnitAPI.eject(frame) && CompositeUnitAPI.isEjected(frame)
                     && !CompositeUnitAPI.eject(frame), "core-eject");
+                var status = frame.getFleetMember().getStatus();
+                check(!engine.isInCampaign() && !status.isDetached(1) && status.getHullFraction(1) == 1f,
+                        "mission-status-untouched");
                 nextFramePhase("separate");
             }
             case "separate" -> {

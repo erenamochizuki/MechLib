@@ -8,6 +8,7 @@ import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.combat.entities.Ship;
 import data.hullmods.mobilesuit.Moci_MobileSuitsIDcard;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.core.CompositeEngagementListener;
 
 import java.util.List;
 
@@ -146,6 +147,7 @@ final class CompositeLink implements HullDamageAboutToBeTakenListener {
             fixedLocation = core.getFixedLocation();
             if (!unmount()) return false;
             ejected = true;
+            CompositeEngagementListener.onEject(engine, frame, core, profile.moduleSlotId());
             core.setControlsLocked(false);
             core.setFixedLocation(null);
             core.setInvalidTransferCommandTarget(false);
@@ -217,6 +219,7 @@ final class CompositeLink implements HullDamageAboutToBeTakenListener {
         try {
             if (!remount()) return false;
             ejected = false;
+            CompositeEngagementListener.onRedock(frame);
             thresholdArmed = frame.getHullLevel() > profile.ejectHullFraction();
             releaseFrame();
             if (engine.getPlayerShip() == core) engine.setPlayerShipExternal(frame);
