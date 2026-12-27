@@ -4,6 +4,7 @@ import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
+import org.moci.mechlib.core.HullIds;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -33,7 +34,7 @@ public final class AtmosphereAPI {
         if (!hullmods.contains(key)) hullmods.add(key);
     }
 
-    /** Matches the actual hull id. Register each applicable skin separately. */
+    /** Includes the hull's damaged form. Register each applicable skin separately. */
     public static void registerHull(String hullId) {
         hulls.add(id(hullId));
     }
@@ -55,9 +56,12 @@ public final class AtmosphereAPI {
 
     private static boolean matchesHull(ShipHullSpecAPI hull) {
         if (hull == null) return false;
-        if (hulls.contains(hull.getHullId())) return true;
+        if (hulls.contains(HullIds.key(hull, hulls))) return true;
+        if (hullTags.isEmpty()) return false;
+        ShipHullSpecAPI parent = hull.getDParentHull();
         for (int i = 0; i < hullTags.size(); i++) {
-            if (hull.hasTag(hullTags.get(i))) return true;
+            String tag = hullTags.get(i);
+            if (hull.hasTag(tag) || (parent != null && parent.hasTag(tag))) return true;
         }
         return false;
     }

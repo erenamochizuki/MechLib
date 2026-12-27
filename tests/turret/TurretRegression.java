@@ -4,6 +4,7 @@ import com.fs.starfarer.api.combat.*;
 import data.hullmods.carrier.*;
 import data.hullmods.mechturret.Moci_MechTurretMode;
 import data.scripts.combat.Moci_LaunchLifecycle;
+import data.scripts.combat.Moci_NavigationIndicator;
 import data.scripts.ships.ai.Moci_MechTurretAI;
 import org.moci.mechlib.api.CollisionAPI;
 import org.moci.mechlib.api.MechTurretAPI;
@@ -128,16 +129,69 @@ public final class TurretRegression {
         f.paused = false;
         f.effect.advance(.125f);
         f.effect.render(layer, f.viewport);
-        var circle = f.sprites.get("mechlib/turret_circle");
-        var arrow = f.sprites.get("mechlib/turret_arrow");
-        check(circle != null && arrow != null && circle.x == 100f && arrow.x == 100f && circle.y == 80f && arrow.y == 80f
-                && circle.width == 57f && circle.height == 57f && arrow.width == 52.5f && arrow.height == 52.5f,
-                "committed indicator keeps its anchor and shrinks each sprite independently");
-        check(circle.angle == -9f && arrow.angle == -22.5f && circle.alpha == .275f && arrow.alpha == .275f
-                && circle.additive && arrow.additive && new Color(255, 96, 96).equals(circle.color)
-                && circle.color.equals(arrow.color), "halfway rotation, blend, tint and opacity");
+        var frame = f.sprites.get("mechlib/dock_brackets");
+        var pointer = f.sprites.get("mechlib/dock_bearing");
+        check(frame != null && pointer != null && frame.x == 100f && pointer.x == 100f && frame.y == 80f && pointer.y == 80f
+                && frame.width < 58f && frame.height == frame.width && pointer.width == 64f,
+                "confirmation keeps its anchor, closing the brackets inside the fixed bearing");
+        check(frame.angle == 30f && pointer.angle == 30f && frame.alpha > 0f && frame.alpha < 1f
+                && frame.normalDraws == 1 && frame.glowDraws == 1 && pointer.additive && Color.WHITE.equals(frame.color)
+                && pointer.color.equals(frame.color), "confirmation flashes white and fades without spinning");
         f.effect.advance(.125f);
         check(f.effect.isExpired(), "fade expires at 0.25 seconds");
+    }
+
+    private static void navigationPreview() {
+        var f = low(1f);
+        f.player = f.ship;
+        f.mech.ai = null;
+        f.mech.target = f.host.api;
+        var slot = f.host.api.getVariant().getSlot("TURRET");
+        Moci_NavigationIndicator.turret(f.ship, f.host.api, slot, false);
+        var plugin = f.effect;
+        var layer = CombatEngineLayers.ABOVE_SHIPS_LAYER;
+        check(plugin != null && !plugin.isExpired(), "manual turret preview");
+        plugin.render(layer, f.viewport);
+        var frame = f.sprites.get("mechlib/dock_brackets");
+        var stops = f.sprites.get("mechlib/dock_limit");
+        check(stops.angles.equals(List.of(-10f, 70f)), "arc limits match actual 80 degree slot");
+        float small = frame.width;
+        plugin.advance(1.1f);
+        plugin.render(layer, f.viewport);
+        check(frame.width > small * 1.1f && frame.angle == 30f, "brackets breathe without rotation");
+        f.host.position.set(120, 150);
+        Moci_NavigationIndicator.turret(f.ship, f.host.api, slot, false);
+        plugin.advance(1.1f);
+        plugin.render(layer, f.viewport);
+        check(f.effect == plugin && Math.abs(frame.width-small) < .01f && frame.x == 120 && frame.y == 150,
+                "same preview follows the slot and completes a breath");
+        f.mech.target = null;
+        check(plugin.isExpired(), "clearing target removes preview");
+
+        f = new TurretFixture();
+        f.mech.mods.add("mechlib_mobile_suit");
+        f.player = f.ship;
+        f.mech.ai = null;
+        f.host.decks = 1;
+        f.mech.target = f.host.api;
+        Moci_LandingSequence.advanceLandingLogic(f.ship, .1f);
+        var refit = f.effect;
+        var bays = Moci_RepairBayScript.getInstance(f.host.api);
+        check(refit != null && bays.getReservedDeckCount() == 0 && bays.hasVacancy(), "refit-only preview never reserves");
+        refit.render(layer, f.viewport);
+        var guides = f.sprites.get("mechlib/refit_guides");
+        var lights = f.sprites.get("mechlib/refit_lights");
+        check(guides != null && guides.glowDraws == 1 && guides.normalDraws == 1 && lights.glowDraws == 3
+                && !f.sprites.containsKey("mechlib/dock_brackets"),
+                "refit has three pairs of lights and no turret reticle");
+        float width = guides.width;
+        float alpha = lights.alpha;
+        refit.advance(.8f);
+        refit.render(layer, f.viewport);
+        check(guides.width > width && lights.alpha != alpha, "guide pulse and sequential lights");
+        f.host.phased = true;
+        Moci_LandingSequence.advanceLandingLogic(f.ship, .1f);
+        check(refit.isExpired() && bays.getReservedDeckCount() == 0, "unavailable berth clears the guide");
     }
 
     private static void playerTakeover() {
@@ -161,6 +215,50 @@ public final class TurretRegression {
             f.mech.ai = original;
             f.search();
             check(MechTurretAPI.getHost(f.ship) == f.host.api, "player takeover actually frees the only slot");
+        }
+    }
+
+    private static void refitBerths() {
+        for (boolean taken : List.of(false, true)) {
+            var f = new TurretFixture();
+            f.mech.mods.add("mechlib_mobile_suit");
+            f.player = f.ship;
+            var ai = f.mech.ai;
+            f.mech.ai = null;
+            f.mech.target = f.host.api;
+            f.host.decks = 2;
+            Moci_LandingSequence.advanceLandingLogic(f.ship, .1f);
+            var bays = Moci_RepairBayScript.getInstance(f.host.api);
+            var a = bays.getVacancyFor(f.ship, "DECK");
+            var b = bays.getVacancyFor(f.ship, "SPARE");
+            var preview = f.anchor.equals(a.getLocation()) ? a : b;
+            var spare = preview == a ? b : a;
+            check(f.anchor.equals(preview.getLocation()) && !f.anchor.equals(f.host.position), "guide starts on a real berth");
+            var guide = f.effect;
+            f.host.deckFacing += 12f;
+            preview.getLocation().translate(40, -17);
+            for (int i=0; i<45; i++) {
+                Moci_LandingSequence.advanceLandingLogic(f.ship, .016f);
+                if (f.effect != guide || !f.anchor.equals(preview.getLocation())) throw new AssertionError("preview rerolled");
+            }
+            guide.render(CombatEngineLayers.ABOVE_SHIPS_LAYER, f.viewport);
+            check(f.sprites.get("mechlib/refit_guides").angle == preview.getFacing() - 90f
+                    && bays.getReservedDeckCount() == 0, "guide tracks berth motion and facing without reserving");
+            if (taken) {
+                var other = new Hull("other", ShipAPI.HullSize.FRIGATE);
+                f.ships.add(other.api);
+                check(bays.getBay(preview).tryReserve(other.api), "another ship can occupy the previewed berth");
+                Moci_LandingSequence.advanceLandingLogic(f.ship, .016f);
+                check(f.anchor.equals(spare.getLocation()) && bays.getReservedDeckCount() == 1,
+                        "occupied preview moves to the free berth only");
+            }
+            f.mech.ai = ai;
+            f.autopilot = true;
+            Moci_LandingSequence.advanceLandingLogic(f.ship, .016f);
+            var actual = Moci_MobileSuitRepairTracker.get(f.ship).getBay();
+            check(actual == (taken ? spare : preview) && f.anchor.equals(actual.getLocation())
+                    && f.effect == guide && bays.getReservedDeckCount() == (taken ? 2 : 1),
+                    "confirmation and reservation use the same real berth");
         }
     }
 
@@ -291,6 +389,15 @@ public final class TurretRegression {
                 "empty ammunition must not cause a dock/release loop");
     }
 
+    private static void damagedHost() {
+        var f = low(.6f);
+        check(Moci_MechTurretAI.canUseAsTurretHost(f.ship, f.host.api), "normal host accepts docking");
+        f.host.dParent = "host";
+        f.host.parentHull = fake(ShipHullSpecAPI.class,
+                (n, a) -> n.equals("hasTag") && "Moci_CannotDock".equals(a[0]));
+        check(!Moci_MechTurretAI.canUseAsTurretHost(f.ship, f.host.api), "damaged host keeps the docking ban");
+    }
+
     public static void main(String[] args) throws Exception {
         verifySource(Path.of(args[0]).toRealPath(), MechTurretAPI.class, CollisionAPI.class,
                 Moci_MechTurretMode.class, Moci_MechTurretAI.class, Moci_MechTurretAI.dockListener.class,
@@ -305,6 +412,9 @@ public final class TurretRegression {
         group("Refit and takeoff", TurretRegression::launchControl);
         group("Initial launch", TurretRegression::initialLaunch);
         group("Low-mode boundaries", TurretRegression::lowBoundaries);
+        group("Damaged host", TurretRegression::damagedHost);
+        group("Navigation previews", TurretRegression::navigationPreview);
+        group("Refit berths", TurretRegression::refitBerths);
         System.out.println("Turret regression passed: " + checks + " checks (28 baseline + " + (checks - 28) + " extra)");
     }
 }

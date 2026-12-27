@@ -6,6 +6,7 @@ import com.fs.starfarer.api.combat.listeners.HullDamageAboutToBeTakenListener;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import org.lwjgl.util.vector.Vector2f;
 import org.moci.mechlib.api.*;
+import org.moci.mechlib.core.UnitCombatPlugin;
 
 import java.lang.reflect.Proxy;
 import java.util.*;
@@ -20,6 +21,7 @@ public final class CompositeRegression {
     private static boolean paused;
     private static final List<ShipAPI> ships = new ArrayList<>();
     private static final CombatEngineAPI engine = fake(CombatEngineAPI.class, (n, a) -> switch (n) {
+        case "getShips" -> ships;
         case "isEntityInPlay" -> ships.contains(a[0]);
         case "isPaused" -> paused;
         case "getPlayerShip" -> player;
@@ -42,9 +44,14 @@ public final class CompositeRegression {
         boolean locked, invalidTarget, landing, phased;
 
         Hull(String id) {
+            this(id, null);
+        }
+
+        Hull(String id, String parentId) {
             ShipHullSpecAPI spec = fake(ShipHullSpecAPI.class, (n, a) -> switch (n) {
                 case "getHullId" -> id;
-                case "getDParentHullId" -> id.endsWith("_default_D") ? id.replace("_default_D", "") : null;
+                case "getDParentHullId" -> parentId;
+                case "getBaseHullId" -> "frame";
                 default -> null;
             });
             ship = fake(ShipAPI.class, (n, a) -> switch (n) {
@@ -103,23 +110,37 @@ public final class CompositeRegression {
         } catch (IllegalArgumentException expected) { checks++; }
         registerFrame("frame", new CompositeProfile("CORE", true, 0.25f, true, true));
         registerFrame("auto", new CompositeProfile("CORE", false, 0f, false, false));
+        damagedFrames();
         manualCycle();
         automatic();
         inactive();
-        damagedHull();
         System.out.println("CompositeRegression: " + checks + " checks passed");
     }
 
-    private static void damagedHull() {
-        Hull frame = new Hull("frame_default_D"), core = frame.add("CORE");
-        frame.tick();
-        check(getCore(frame.ship) == core.ship && isDockedCore(core.ship), "D-hull uses the undamaged profile");
-        check(eject(frame.ship) && isEjected(frame.ship) && getFrame(core.ship) == frame.ship, "D-hull ejects");
-        check(getProfile("frame_default_D") == null, "string lookup stays exact");
-        var own = new CompositeProfile("OTHER", false, 0f, false, false);
-        registerFrame("frame_default_D", own);
-        check(getProfile(frame.ship.getHullSpec()) == own, "explicit D-hull registration wins");
-        check(getCore(new Hull("unknown_default_D").ship) == null, "unregistered D-hull ignored");
+    private static void damagedFrames() {
+        check(getProfile("frame_default_D") == getProfile("frame"), "D-hull string lookup");
+        check(getProfile("frame_default_D_skin") == null && getProfile("frame_D") == null,
+                "only the complete vanilla suffix qualifies");
+        var frame = new Hull("frame_default_D", "frame");
+        var core = frame.add("CORE");
+        var named = new Hull("other_default_D", "auto");
+        var pilot = named.add("CORE");
+        var skin = new Hull("frame_skin_default_D", "frame_skin");
+        skin.add("CORE");
+        var driver = new UnitCombatPlugin();
+        driver.init(engine);
+        driver.advance(.1f, List.of());
+        check(frame.listeners.size() == 1 && named.listeners.size() == 1 && skin.listeners.isEmpty(),
+                "combat driver follows D-parent metadata without collapsing skins");
+        check(getCore(named.ship) == pilot.ship && !eject(named.ship), "parent controls manual ejection");
+        check(isDockedCore(core.ship) && getCore(frame.ship) == core.ship && eject(frame.ship)
+                && requestRedock(core.ship) && isDockedCore(core.ship), "D-hull eject and redock");
+        registerFrame("frame_default_D", getProfile("auto"));
+        var override = new Hull("frame_default_D", "frame");
+        override.add("CORE");
+        check(getProfile("frame_default_D") == getProfile("auto") && !eject(override.ship),
+                "explicit D-hull registration overrides the parent");
+        ships.clear();
     }
 
     private static void manualCycle() {

@@ -2,9 +2,11 @@ package data.scripts.testlab;
 
 import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
+import com.fs.starfarer.api.campaign.listeners.ListenerUtil;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.fleet.*;
+import com.fs.starfarer.api.impl.campaign.DModManager;
 import com.fs.starfarer.api.impl.campaign.FleetEncounterContext;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.mission.FleetSide;
@@ -15,6 +17,8 @@ import com.fs.state.AppDriver;
 import org.json.*;
 import org.lwjgl.util.vector.Vector2f;
 import org.moci.mechlib.api.CompositeUnitAPI;
+import org.moci.mechlib.api.CompositeCampaignAPI;
+import org.moci.mechlib.api.TransformAPI;
 
 import java.io.IOException;
 import java.util.*;
@@ -32,7 +36,13 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
     private int sequence, rounds;
     private boolean ready, done, saving, saved;
     private static final String VARIANT = "mechlib_flight_frame_Test";
+    private static final String FRAME = "mechlib_flight_frame";
+    private static final Set<String> DAMAGED = Set.of("separate", "redocked", "disabled");
     private static final List<String> EJECT_ON_LOSS = List.of("emergency", "disabled");
+    private static final List<String> KEEP = List.of("independent", "restore", "lostLater", "recoverBoth");
+    private String officerId;
+    private final Map<String, FleetMemberAPI> retained = new LinkedHashMap<>();
+    private final Map<String, Float> beforeCr = new HashMap<>();
     private static final Map<String, Float> SURVIVORS = Map.of(
             "separate", .61f, "coreFirst", .46f, "frameFirst", .32f, "redocked", .73f, "enemy", .52f);
 
@@ -67,6 +77,32 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                     for (String name : List.of("separate", "coreFirst", "frameFirst", "lost", "redocked", "emergency", "disabled", "enemy")) {
                         var fleet = name.equals("enemy") ? enemy : player;
                         var member = fleet.getFleetData().addFleetMember(VARIANT);
+                        if (DAMAGED.contains(name)) {
+                            var variant = member.getVariant().clone();
+                            if (!DModManager.setDHull(variant)) throw new IllegalStateException("Expected clean frame");
+                            variant.addPermaMod("increased_maintenance");
+                            member.setVariant(variant, false, false);
+                            member.updateStats();
+                        }
+                        member.getRepairTracker().setCR(.7f);
+                        members.put(name, member);
+                    }
+                    for (String name : KEEP) {
+                        var member = player.getFleetData().addFleetMember(FRAME + "_keep_Test");
+                        member.setShipName(name);
+                        if (name.equals("restore")) {
+                            var variant = member.getVariant().clone();
+                            if (!DModManager.setDHull(variant)) throw new IllegalStateException("Expected clean keep frame");
+                            variant.addPermaMod("increased_maintenance");
+                            member.setVariant(variant, false, false);
+                            member.updateStats();
+                        }
+                        if (name.equals("independent")) {
+                            var officer = sector.getFaction("player").createRandomPerson();
+                            player.getFleetData().addOfficer(officer);
+                            member.setCaptain(officer);
+                            officerId = officer.getId();
+                        }
                         member.getRepairTracker().setCR(.7f);
                         members.put(name, member);
                     }
@@ -143,6 +179,7 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                         && close(both.getStatus().getHullFraction(2), .42f), "both retreated");
                 var killed = members.get("frameFirst").getStatus();
                 check(killed.isDetached(2) && killed.getHullFraction(2) == 0f, "killed while retreating");
+                recoverFrames();
                 finishEncounter();
                 return;
             }
@@ -164,13 +201,74 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                 check(!status.isDetached(2) && close(status.getHullFraction(2), .68f)
                         && status.getHullFraction(0) == 0f, name + " core or frame loss");
             }
+            inspectSurvivors();
             done = !failures.isEmpty();
             publish("settled");
             ready = !done;
         } catch (Exception | LinkageError e) { fail(e); }
     }
 
-    private void finishEncounter() {
+    private void inspectSurvivors() throws JSONException {
+        var player = Global.getSector().getPlayerFleet();
+        var ships = player.getFleetData().getMembersListCopy();
+        for (String name : KEEP) {
+            var frame = members.get(name);
+            var found = ships.stream().filter(m -> name.equals(m.getShipName()) && "lasher".equals(m.getHullId())).toList();
+            check(!ships.contains(frame) && found.size() == 1, name + " independent core count " + found.size());
+            if (found.size() != 1) continue;
+            var core = found.get(0);
+            retained.put(name, core);
+            if (name.equals("independent")) check(officerId.equals(core.getCaptain().getId()), "core lost officer");
+            float cost = core.getDeployCost(), cr = core.getRepairTracker().getCR();
+            samples.put("retained-" + name, new JSONObject().put("id", core.getId()).put("beforeCr", beforeCr.get(name))
+                    .put("deploymentCr", cost).put("cr", cr).put("dp", core.getDeploymentPointsCost())
+                    .put("hull", core.getStatus().getHullFraction()));
+            check(cost > 0 && close(cr, Math.max(0f, beforeCr.get(name) - cost)), name + " deployment CR " + cr);
+            check(close(core.getStatus().getHullFraction(), .68f)
+                    && "harpoon".equals(core.getVariant().getWeaponId("WS 001")), name + " hull/loadout");
+            check(frame.getVariant().getModuleVariant("CORE").getNonBuiltInWeaponSlots().isEmpty(),
+                    name + " duplicates weapons on wreck");
+            check(context.getBattle().getSourceFleet(core) == player
+                    && context.getBattle().getPlayerCombined().getFleetData().getMembersListCopy().contains(core),
+                    name + " missing from combined fleet");
+        }
+    }
+
+    private void recoverFrames() throws JSONException {
+        var battle = context.getBattle();
+        var player = Global.getSector().getPlayerFleet();
+        var recovered = List.of(members.get("disabled"), members.get("restore"), members.get("lostLater"),
+                members.get("recoverBoth"), retained.get("recoverBoth"));
+        check(!player.getFleetData().getMembersListCopy().contains(retained.get("recoverBoth"))
+                && !player.getFleetData().getMembersListCopy().contains(retained.get("lostLater")), "second round lost no cores");
+        for (var member : recovered)
+            FleetEncounterContext.prepareShipForRecovery(member, true, true, false, 1f, 1f, new Random(73));
+        float reset = members.get("disabled").getStatus().getHullFraction(2);
+        check(reset >= .1f && reset < .2f, "recovery did not exercise vanilla randomization " + reset);
+        FleetEncounterContext.recoverShips(recovered, context, battle.getPlayerCombined(), battle.getNonPlayerCombined());
+        ListenerUtil.reportShipsRecovered(recovered, dialog);
+        var fleet = player.getFleetData().getMembersListCopy();
+        var normal = members.get("disabled");
+        var returned = members.get("restore");
+        check(fleet.containsAll(recovered.subList(0, 4)) && !normal.getStatus().isDetached(2)
+                && close(normal.getStatus().getHullFraction(2), .68f), "default recovery lost core HP");
+        check(fleet.contains(retained.get("independent")) && !fleet.contains(retained.get("restore"))
+                && !fleet.contains(retained.get("lostLater")), "duplicate or missing independent core");
+        check(!returned.getStatus().isDetached(2) && close(returned.getStatus().getHullFraction(2), .47f)
+                && "harpoon".equals(returned.getVariant().getModuleVariant("CORE").getWeaponId("WS 001")),
+                "latest core was not reinstalled");
+        check(members.get("lostLater").getVariant().getModuleVariant("CORE").getNonBuiltInWeaponSlots().isEmpty(),
+                "recovered wreck duplicated lost core weapons");
+        var both = members.get("recoverBoth");
+        check(!fleet.contains(retained.get("recoverBoth")) && !both.getStatus().isDetached(2)
+                && close(both.getStatus().getHullFraction(2), retained.get("recoverBoth").getStatus().getHullFraction())
+                && "harpoon".equals(both.getVariant().getModuleVariant("CORE").getWeaponId("WS 001")),
+                "recovery of both duplicated or stripped the core");
+        samples.put("recovered", new JSONObject().put("randomized", reset).put("restored", normal.getStatus().getHullFraction(2))
+                .put("returned", returned.getStatus().getHullFraction(2)));
+    }
+
+    private void finishEncounter() throws JSONException {
         var sector = Global.getSector();
         var battle = context.getBattle();
         var winner = battle.getPlayerSide() == battle.getSideOne() ? BattleAPI.BattleSide.ONE : BattleAPI.BattleSide.TWO;
@@ -182,6 +280,14 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
         battle.leave(sector.getPlayerFleet(), true);
         battle.finish(winner, true);
         sector.getPlayerFleet().getFleetData().syncIfNeeded();
+        // Isolate vanilla recovery from settlement. Use the discarded frame only, never re-add it.
+        var discarded = members.get("emergency");
+        if (sector.getPlayerFleet().getFleetData().getMembersListCopy().contains(discarded))
+            throw new IllegalStateException("Breakup case unexpectedly returned to the fleet");
+        float before = discarded.getStatus().getHullFraction(2);
+        FleetEncounterContext.prepareShipForRecovery(discarded, true, true, false, 1f, 1f, new Random(73));
+        samples.put("vanillaRecovery", new JSONObject().put("seed", 73).put("before", before)
+                .put("after", discarded.getStatus().getHullFraction(2)));
         dialog.dismiss();
         dialog = null;
         context = null;
@@ -214,13 +320,22 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
     private void verifyReload(CampaignFleetAPI player) {
         try {
             var fleet = player.getFleetData().getMembersListCopy();
-            check(fleet.stream().noneMatch(m -> "lasher".equals(m.getHullId())), "core became a fleet member");
+            var independent = fleet.stream().filter(m -> "lasher".equals(m.getHullId())).toList();
+            check(independent.size() == 1 && independent.get(0).getId().equals(retained.get("independent").getId())
+                    && officerId.equals(independent.get(0).getCaptain().getId())
+                    && close(independent.get(0).getStatus().getHullFraction(), .68f), "unexpected independent core after reload");
+            for (var row : Map.of("disabled", .68f, "restore", .47f).entrySet()) {
+                var restored = fleet.stream().filter(m -> m.getId().equals(members.get(row.getKey()).getId())).findFirst().orElseThrow();
+                check(close(restored.getStatus().getHullFraction(2), row.getValue()) && !restored.getStatus().isDetached(2),
+                        row.getKey() + " recovered core changed on reload");
+            }
             check(fleet.stream().noneMatch(m -> m.getId().equals(members.get("emergency").getId())), "frame restored");
             for (var row : Map.of("separate", .42f, "coreFirst", .46f, "frameFirst", 0f, "lost", 0f, "redocked", .73f).entrySet()) {
                 String name = row.getKey();
                 var old = members.get(name);
                 var restored = fleet.stream().filter(m -> m.getId().equals(old.getId())).findFirst().orElseThrow();
                 var status = (FleetMemberStatus) restored.getStatus();
+                if (DAMAGED.contains(name)) check(damaged(restored.getVariant()), name + " lost D-mod on reload");
                 boolean lost = row.getValue() == 0f;
                 float armor = status.getStatus(2).computeAverageArmorFraction();
                 // One of the Lasher's 120 cells was damaged to 35%, then to 15% in the repeat case.
@@ -241,12 +356,20 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
         JSONObject rows = new JSONObject();
         for (var entry : members.entrySet()) {
             FleetMemberStatus s = (FleetMemberStatus) entry.getValue().getStatus();
-            rows.put(entry.getKey(), new JSONObject().put("frame", s.getHullFraction(0)).put("aux", s.getHullFraction(1))
+            var spec = entry.getValue().getHullSpec();
+            rows.put(entry.getKey(), new JSONObject().put("hullId", spec.getHullId()).put("dParent", spec.getDParentHullId())
+                    .put("frame", s.getHullFraction(0)).put("aux", s.getHullFraction(1))
                     .put("core", s.getHullFraction(2)).put("detached", s.isDetached(2))
                     .put("damage", s.getStatus(2).getHullDamageTaken()).put("armorDamage", s.getStatus(2).getArmorDamageTaken())
                     .put("armor", s.getStatus(2).computeAverageArmorFraction()));
         }
         samples.put(phase + rounds, rows);
+    }
+
+    private static boolean damaged(ShipVariantAPI variant) {
+        var spec = variant.getHullSpec();
+        return (FRAME + "_default_D").equals(spec.getHullId()) && FRAME.equals(spec.getDParentHullId())
+                && variant.hasHullMod("increased_maintenance") && DModManager.getNumDMods(variant) == 1;
     }
 
     private void check(boolean ok, String reason) { if (!ok) failures.add(reason); }
@@ -299,6 +422,8 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                             ShipAPI doomed = cores.get("frameFirst");
                             doomed.setRetreating(true, true);
                             destroy(doomed);
+                            destroy(cores.get("lostLater"));
+                            destroy(cores.get("recoverBoth"));
                         } else if (step == 2 && time > 3f) {
                             step++;
                             active.check(!cores.get("frameFirst").isAlive(), "second core kill");
@@ -323,12 +448,21 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                         frames.get("disabled").getMutableStats().getBreakProb().modifyMult("test_disable", 0f);
                         destroy(frames.get("emergency"));
                         destroy(frames.get("disabled"));
+                        for (String name : KEEP) {
+                            frames.get(name).getMutableStats().getBreakProb().modifyMult("test_disable", 0f);
+                            destroy(frames.get(name));
+                        }
                         active.publish("late-damage");
                     } else if (step == 3 && time > 4.5f) {
                         step++;
                         active.check(!cores.get("lost").isAlive(), "missing core kill");
                         for (String name : EJECT_ON_LOSS)
                             active.check(cores.get(name).isAlive() && !frames.get(name).isAlive(), name + " did not eject");
+                        for (String name : KEEP) {
+                            var core = cores.get(name);
+                            active.check(core.isAlive() && !frames.get(name).isAlive(), name + " did not eject");
+                            active.beforeCr.put(name, core.getCurrentCR() > 0f ? core.getCurrentCR() : frames.get(name).getCurrentCR());
+                        }
                         finish();
                     }
                 }
@@ -357,11 +491,27 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                 CombatFleetManagerAPI fleet = engine.getFleetManager(side);
                 ShipAPI frame = fleet.getShipFor(member);
                 if (frame == null) frame = fleet.spawnFleetMember(member,
-                        new Vector2f(-3000 + i++ * 1100, side == 0 ? -1200 : 3500), 90, 0);
+                        new Vector2f(-3900 + i++ * 790, side == 0 ? -1200 : 3500), 90, 0);
                 if (frame == null || frame.getFleetMember() != member ||
                         !member.getVariant().getModuleSlots().equals(List.of("AUX", "CORE")))
                     throw new IllegalStateException("Unexpected frame " + name + " " + member.getVariant().getModuleSlots());
                 frame.setShipAI(null);
+                if (DAMAGED.contains(name)) {
+                    active.check(damaged(frame.getVariant()) && (FRAME + "_default_D").equals(frame.getHullSpec().getHullId()),
+                            name + " did not deploy as an actual D-hull");
+                    active.check(CompositeCampaignAPI.getExtraDeploymentPoints(frame.getVariant()) == 2f
+                            && "soldier".equals(TransformAPI.getMode(frame)), name + " missing damaged frame rules");
+                } else if (KEEP.contains(name)) {
+                    String id = FRAME + "_keep";
+                    if (name.equals("restore")) {
+                        active.check(id.equals(frame.getHullSpec().getDParentHullId())
+                                && DModManager.getNumDMods(frame.getVariant()) == 1, "missing D-mod on opted-in frame");
+                        id += "_default_D";
+                    }
+                    active.check(id.equals(frame.getHullSpec().getHullId()), name + " wrong frame");
+                } else {
+                    active.check(FRAME.equals(frame.getHullSpec().getHullId()), name + " clean variant changed");
+                }
                 ShipAPI core = CompositeUnitAPI.getCore(frame);
                 frames.put(name, frame);
                 cores.put(name, core);
@@ -378,7 +528,7 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                 }
                 ShipAPI aux = frame.getChildModulesCopy().stream().filter(s -> s != core).findFirst().orElseThrow();
                 setHull(aux, .81f);
-                if (!EJECT_ON_LOSS.contains(name)) {
+                if (!EJECT_ON_LOSS.contains(name) && !KEEP.contains(name)) {
                     if (!CompositeUnitAPI.eject(frame)) throw new IllegalStateException("Eject " + name);
                     active.check(!member.getStatus().isDetached(2), "early campaign change " + name);
                     core.setShipAI(null);
@@ -391,6 +541,16 @@ public final class CompositeEngagementCheck extends BaseModPlugin implements Int
                 missile(core).setAmmo(1);
             }
             if (active.rounds == 2) {
+                for (String name : KEEP) {
+                    var member = active.retained.get(name);
+                    if (!our.getReservesCopy().contains(member)) throw new IllegalStateException("missing reserve " + name);
+                    var core = our.spawnFleetMember(member, new Vector2f(800 + KEEP.indexOf(name) * 900, -3200), 90, 0);
+                    core.setShipAI(null);
+                    cores.put(name, core);
+                    active.check(close(core.getHullLevel(), .68f) && close(core.getArmorGrid().getArmorFraction(2, 3), .35f)
+                            && missile(core).getAmmo() == 1, name + " failed independent redeployment");
+                }
+                setHull(cores.get("restore"), .47f);
                 if (!active.failures.isEmpty()) {
                     active.done = true;
                 } else {

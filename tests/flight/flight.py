@@ -1,7 +1,8 @@
 """Offline by default. From MechLib run `python -B tests/flight/flight.py --run` after Full ends.
 Add --campaign for the two-engagement composite test and save/reload in a disposable campaign.
+Add --d-hulls instead to fly a damaged skin leader and a damaged frame in the mission.
 
-Windows, Python 3.11+, JDK 17, Starsector 0.98a-RC8. Reads the sibling Lab's
+Windows, Python 3.11+, JDK 17, Starsector 0.98a-RC8 or 0.98.5a-RC10. Reads the selected Lab's
 configuration and source only. No Lab server, current pointer, saved games or PID files.
 Live mode stages private copies of the core resources and may take some time.
 The test runs on Lab's private desktop, verifies the JVM and keeps its handle through
@@ -192,6 +193,14 @@ def flight_units(bridge, game, mech, example, campaign):
         displayName='Flight frame', variantId=f'{frame}_Test', hullId=frame, hullMods=[], goalVariant=False,
         fluxVents=5, fluxCapacitors=5, modules=modules,
         weaponGroups=[dict(mode='LINKED', autofire=False, weapons={'WS 001': 'arbalest', 'WS 002': 'heavymg'})]))
+    if campaign:
+        # Identical geometry and equipment. Only the second model opts into independent survival.
+        keep = frame + '_keep'
+        write_json(data / f'hulls/{keep}.ship', dict(hull, hullId=keep))
+        variant = json.loads((data / f'variants/{frame}_Test.variant').read_text(encoding='utf8'))
+        write_json(data / f'variants/{keep}_Test.variant', dict(variant, hullId=keep, variantId=keep+'_Test'))
+        with (data / 'hulls/ship_data.csv').open('a', newline='', encoding='utf-8') as table:
+            csv.DictWriter(table, fieldnames=list(row)).writerow(dict(row, id=keep))
     # A separate original destroyer tests getSourceMod() and the actual ship-creation callback.
     # It has no squad or officer. Keep its base DP within the example leader's allowance.
     test_id = 'mechlib_flight_destroyer'
@@ -219,9 +228,13 @@ def flight_units(bridge, game, mech, example, campaign):
                                            modes=[dict(id='soldier'), dict(id='fighter')])},
         'compositeProfiles': {frame: dict(moduleSlotId='CORE', manualEject=True, coreDependent=True,
                                           ejectHullFraction=.25, allowRedock=True, coreDeploymentPoints={'lasher': 2})}})
+    if campaign:
+        config = json.loads((registry / 'flight.json').read_text(encoding='utf8'))
+        config['compositeProfiles'][keep] = dict(config['compositeProfiles'][frame], keepCoreOnFrameLoss=True)
+        write_json(registry / 'flight.json', config)
 
 
-def stage(root, run, cfg, game, jdk, campaign=False):
+def stage(root, run, cfg, game, jdk, campaign=False, damaged=False):
     lab = private_lab(root)
     mods = lab.run_mods(game, None, MECH, example=True)
     require(set(mods) == MODS, f'Unexpected mods {list(mods)}')
@@ -252,7 +265,8 @@ def stage(root, run, cfg, game, jdk, campaign=False):
         require('data/scripts/testlab/MechLibBridge.class' in names and
                 'data/scripts/testlab/Moci_TestBridge.class' not in names, 'Wrong bridge profile')
     manifest = dict(run=run.name, mods=list(mods), heapMiB=lab.validate_heap(cfg.get('heapMiB', 4096)),
-                    mission=MISSION, campaign=campaign, **lab.mech_inputs(mech), exampleSha256=lab.fingerprint(example),
+                    mission=MISSION, campaign=campaign, damaged=damaged, **lab.mech_inputs(mech),
+                    exampleSha256=lab.fingerprint(example),
                     bridgeSha256=lab.sha256(jar), bridgeResources=lab.fingerprint(bridge / 'data'),
                     labScriptSha256=lab.sha256(Path(lab.__file__)),
                     backgroundSha256=lab.sha256(Path(lab.__file__).with_name('background.py')))
@@ -260,11 +274,29 @@ def stage(root, run, cfg, game, jdk, campaign=False):
     return lab, manifest
 
 
+def read_receipt(path):
+    # Starsector deletes the previous file and renames its .inprogress copy. A normal Windows
+    # open() denies FILE_SHARE_DELETE and can make the game fail that replacement mid-sample.
+    import _winapi
+    import msvcrt
+    share_read_write_delete = 0x01 | 0x02 | 0x04
+    handle = _winapi.CreateFile(str(path), _winapi.GENERIC_READ, share_read_write_delete, 0,
+                                _winapi.OPEN_EXISTING, 0, 0)
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except OSError:
+        _winapi.CloseHandle(handle)
+        raise
+    with os.fdopen(fd, 'rb') as stream:
+        raw = stream.read()
+    return json.loads(raw.decode('utf-8-sig'))
+
+
 def latest(common, prefix, valid):
     frames = []
     for i in (0, 1):
         try:
-            item = json.loads((common / f'{prefix}{i}.json.data').read_text(encoding='utf-8-sig'))
+            item = read_receipt(common / f'{prefix}{i}.json.data')
             if valid(item):
                 frames.append(item)
         except (FileNotFoundError, PermissionError, UnicodeError, json.JSONDecodeError):
@@ -272,11 +304,18 @@ def latest(common, prefix, valid):
     return max(frames, key=lambda frame: frame['sequence'], default=None)
 
 
-def validate(frame, run_id):
+def validate(frame, run_id, damaged):
     require(frame.get('run') == run_id and frame.get('mission') == MISSION, 'Foreign flight receipt')
     require(frame.get('result') == 'passed' and frame.get('failures') == [], f"Battle failed: {frame.get('failures')}")
     missing = REQUIRED - set(frame['checks'])
     require(not missing, f'Missing checks: {sorted(missing)}')
+    if damaged:
+        require({'damaged-leader', 'damaged-frame'} <= set(frame['checks'])
+                and frame['leaderHull'] == 'mechlib_example_leader_default_D'
+                and frame['frameHull'] == 'mechlib_flight_frame_default_D', 'Missing damaged flight units')
+    else:
+        require(frame['leaderHull'] == 'mechlib_example_leader' and frame['frameHull'] == 'mechlib_flight_frame',
+                'Unexpected changes to the intact flight units')
     order = iter(e['event'] for e in frame['events'])
     for label in ('deployed', 'docked', 'turret-released', 'refit-request', 'APPROACHING', 'REPAIRING',
                   'TAKING_OFF', 'COMPLETED', 'release-checked'):
@@ -324,6 +363,7 @@ def watch(run, handle, report):
                 report['title'] = title
                 start = f"moci_lab_start_{title['session']}" if campaign else 'mechlib_flight_start'
                 write_json(common / f'{start}.json.data', {'run': run.name, 'session': title['session'],
+                                                          'damaged': report['manifest']['damaged'],
                                                           'deadline': int(time.time() * 1000) + 12000})
                 sent = True
                 print('Starting test campaign.' if campaign else 'Standalone title ready. Requested flight mission.', flush=True)
@@ -338,8 +378,14 @@ def watch(run, handle, report):
                     require(frame['result'] == 'passed' and not frame['failures'], 'Engagement failed')
                     require(frame['phase'] == 'complete' and frame['rounds'] == 2, 'Missing second engagement')
                     require({'beforeLosses1', 'beforeLosses2', 'campaign1', 'campaign2', 'reload-separate',
-                             'reload-frameFirst', 'reload-lost', 'reload-coreFirst', 'reload-redocked'} <= set(frame['samples']),
+                             'reload-frameFirst', 'reload-lost', 'reload-coreFirst', 'reload-redocked',
+                             'vanillaRecovery', 'recovered', 'retained-independent', 'retained-restore',
+                             'retained-lostLater', 'retained-recoverBoth'} <= set(frame['samples']),
                             'Missing campaign status samples')
+                    for name in ('separate', 'redocked', 'disabled'):
+                        row = frame['samples']['campaign1'][name]
+                        require(row['hullId'] == 'mechlib_flight_frame_default_D'
+                                and row['dParent'] == 'mechlib_flight_frame', f'Missing D-hull in {name}')
                     return
         else:
             frame = latest(common, 'mechlib_flight_', lambda x: x.get('run') == run.name and x.get('mission') == MISSION)
@@ -349,7 +395,7 @@ def watch(run, handle, report):
                 print(f"{frame['seconds']:6.1f}s {frame['phase']} {frame.get('state')} wings={len(frame.get('wingmen', []))} "
                       f"docked={frame.get('docked')} reserved={frame.get('reserved')} hp={frame.get('hull')}", flush=True)
                 if frame['result'] != 'running':
-                    validate(frame, run.name)
+                    validate(frame, run.name, report['manifest']['damaged'])
                     return
         time.sleep(.2)
     raise TimeoutError('No final test receipt' if sent else 'Standalone title timeout')
@@ -448,12 +494,17 @@ def live(lab, game, run, manifest):
 
 
 def main():
+    global LAB_SOURCE
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check', action='store_true', help='stage and compile only (default)')
-    mode.add_argument('--run', action='store_true', help='launch one private RC8 game after Full has ended')
-    parser.add_argument('--campaign', action='store_true', help='exercise detached modules across campaign engagements')
+    mode.add_argument('--run', action='store_true', help='launch one private game after Full has ended')
+    parser.add_argument('--lab-root', type=Path, default=LAB_SOURCE, help='Lab checkout with matching bridge and lab.local.json')
+    scenario = parser.add_mutually_exclusive_group()
+    scenario.add_argument('--campaign', action='store_true', help='exercise intact and damaged frames across engagements')
+    scenario.add_argument('--d-hulls', action='store_true', help='deploy a damaged skin leader and damaged composite frame')
     args = parser.parse_args()
+    LAB_SOURCE = args.lab_root.resolve(strict=True)
     cfg = json.loads((LAB_SOURCE / 'lab.local.json').read_text(encoding='utf-8-sig'))
     game, jdk = [(LAB_SOURCE / cfg[key]).resolve(strict=True) for key in ('gameRoot', 'jdkHome')]
     require(not HERE.is_relative_to(game) and not HERE.is_relative_to(LAB_SOURCE.resolve()), 'Unexpected flight path')
@@ -464,7 +515,7 @@ def main():
         require(root.resolve() == root and root.parent == HERE, 'Redirected work directory')
         os.environ.update(TEMP=name, TMP=name, TMPDIR=name)
         run = root / uuid.uuid4().hex
-        lab, manifest = stage(root, run, cfg, game, jdk, args.campaign)
+        lab, manifest = stage(root, run, cfg, game, jdk, args.campaign, args.d_hulls)
         print('Standalone staging and compilation passed, MechLib SHA-256', manifest['mechlibSha256'])
         if args.run:
             return live(lab, game, run, manifest)

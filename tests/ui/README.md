@@ -1,6 +1,6 @@
 # 管理界面离线回归
 
-在 MechLib 根目录运行。需要 Python 3、JDK 17 和 Starsector 0.98a 的编译依赖。测试只读现有发布包，在系统临时目录编译测试类、准备数据并分别启动无窗口的测试 JVM。不会运行主插件、启动游戏或写入 JAR、存档和游戏目录。
+在 MechLib 根目录运行。需要 Python 3、JDK 17 和 Starsector 的编译依赖。默认使用 0.98a 依赖，可用 `--lib` 选择 0.98.5a 的 `starsector-core`。测试只读现有发布包，在系统临时目录编译测试类、准备数据并分别启动无窗口的测试 JVM。不会运行主插件、启动游戏或写入 JAR、存档和游戏目录。
 
 ```powershell
 # 独立 UI 和第三方编队目录，无需 MociShipPack 或 Moci 的测试工具

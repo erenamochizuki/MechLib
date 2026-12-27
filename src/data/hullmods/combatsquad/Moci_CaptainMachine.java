@@ -2,6 +2,7 @@ package data.hullmods.combatsquad;
 
 import java.awt.Color;
 import org.moci.mechlib.core.ContentRegistry;
+import org.moci.mechlib.core.HullIds;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -111,14 +112,14 @@ public class Moci_CaptainMachine extends BaseHullMod {
 	 * 获取舰船的基础船体ID（处理皮肤舰船）
 	 */
 	private String getBaseHullId(ShipAPI ship) {
-		String hullId = ship.getHullSpec().getHullId();
-		String baseHullId = ship.getHullSpec().getBaseHullId();
+		String baseHullId = HullIds.baseId(ship.getHullSpec());
 		
 		// 如果有baseHullId，优先使用baseHullId
 		if (baseHullId != null && !baseHullId.isEmpty()) {
 			return baseHullId;
 		}
 		
+		String hullId = HullIds.undamagedId(ship.getHullSpec());
 		// 处理_Hull后缀（队长机通常带这个后缀）
 		if (hullId.endsWith("_Hull")) {
 			return hullId.substring(0, hullId.length() - 5); // 移除"_Hull"

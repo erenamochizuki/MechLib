@@ -110,7 +110,7 @@ public final class CompositeEngagementListener extends BaseCampaignEventListener
                 pending.settle(member);
                 continue;
             }
-            CompositeProfile profile = CompositeUnitAPI.getProfile(member.getHullSpec());
+            CompositeProfile profile = CompositeUnitAPI.getProfileForHull(member.getHullSpec());
             if (profile != null && profile.keepCoreOnFrameLoss()) {
                 lostFrames.put(member, SurvivingCore.launch(member, pending.core, pending.slot, pending.index,
                         pending.hullBefore, side, battle, frame.getCurrentCR()));

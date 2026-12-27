@@ -7,6 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.moci.mechlib.core.ContentRegistry;
+import org.moci.mechlib.core.HullIds;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -140,24 +141,25 @@ public class Moci_CombatSquadConfigLoader {
     }
 
     public static boolean hasSquad(String leaderHullId) {
-        return config.squads.containsKey(leaderHullId);
+        return getSquadConfig(leaderHullId) != null;
+    }
+
+    public static String squadId(ShipHullSpecAPI hull) {
+        return HullIds.key(hull, config.squads.keySet());
     }
 
     public static boolean hasSquadForHull(ShipHullSpecAPI hull) {
-        if (hull == null) return false;
-        String parent = hull.getDParentHullId();
-        return hasSquad(parent == null ? hull.getHullId() : parent);
+        return config.squads.containsKey(squadId(hull));
     }
 
     /** Use the provider of the winning squad row, even for a leader from a different mod. */
     public static Set<HullSize> allowedWingmanSizes(ShipHullSpecAPI leader) {
-        String id = leader == null ? null : leader.getDParentHullId();
-        if (id == null && leader != null) id = leader.getHullId();
-        return ContentRegistry.squadAllowedHullSizes(config.providers.get(id));
+        return ContentRegistry.squadAllowedHullSizes(config.providers.get(squadId(leader)));
     }
 
     public static List<SquadMemberConfig> getSquadConfig(String leaderHullId) {
-        return config.squads.get(leaderHullId);
+        var squads = config.squads;
+        return squads.get(HullIds.key(leaderHullId, squads.keySet()));
     }
 
     public static Map<String, List<SquadMemberConfig>> getAllSquadConfigs() {

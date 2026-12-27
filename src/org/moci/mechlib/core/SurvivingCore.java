@@ -67,6 +67,7 @@ final class SurvivingCore {
 
         ship.updateStats();
         float cr = core.getCurrentCR() > 0f ? core.getCurrentCR() : frameCR;
+        // getDeployCost() is one deployment's CR fraction. Deployment points do not enter this calculation.
         ship.getRepairTracker().setCR(Math.max(0f, cr - ship.getDeployCost()));
         if (ship.getStatus() instanceof FleetMemberStatus status) {
             status.setHullFraction(hullBefore);
@@ -81,7 +82,10 @@ final class SurvivingCore {
         ShipVariantAPI wreck = refit(frame.getVariant());
         ShipVariantAPI empty = refit(wreck.getModuleVariant(slot));
         for (String weapon : new ArrayList<>(empty.getNonBuiltInWeaponSlots())) empty.clearSlot(weapon);
-        for (int i = 0; i < empty.getFittedWings().size(); i++) empty.setWingId(i, null);
+        // getFittedWings() omits empty bays and shrinks with each removal. Use the actual bay indices.
+        for (int i = empty.getWings().size() - 1; i >= 0; i--) {
+            if (!empty.getHullSpec().isBuiltInWing(i)) empty.setWingId(i, null);
+        }
         wreck.setModuleVariant(slot, empty);
         frame.setVariant(wreck, false, false);
     }
@@ -96,6 +100,9 @@ final class SurvivingCore {
     void returnTo(FleetMemberAPI frame) {
         if (!(frame.getStatus() instanceof FleetMemberStatus status) || index >= status.getNumStatuses()
                 || status.isPermaDetached(index)) return;
+        // Another recovery listener may already have changed the installed modules.
+        if (frame.getVariant().getModuleSlots().indexOf(slot) + 1 != index
+                || frame.getVariant().getModuleVariant(slot) == null) return;
         if (ship == null) {
             // Recovery randomly resets modules to 10-20% hull or leaves them detached.
             status.setDetached(index, false);

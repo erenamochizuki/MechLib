@@ -34,7 +34,7 @@ AtmosphereAPI.registerHull("my_pack_glider");
 AtmosphereAPI.registerHullTag("my_pack_atmospheric");
 ```
 
-- `AtmosphereAPI.isAdapted(variant)` 检查已安装的船插、实际舰体 ID 和 `ship_data.csv` 的舰体标签。皮肤按自己的 ID 登记。机动兵器身份本身不授予适性。
+- `AtmosphereAPI.isAdapted(variant)` 检查已安装的船插、舰体 ID 和 `ship_data.csv` 的舰体标签。损坏舰体也会检查损坏前的 ID 和标签。皮肤按自己的 ID 登记。机动兵器身份本身不授予适性。
 - `AtmosphereAPI.isAdapted(ship)` 还检查临时适性和当前挂载的母舰。弹出的核心立即失去继承，保留自身适性。重新挂载后按当时的母舰状态判断。
 - 战斗线程调用 `AtmosphereAPI.grant(ship, "my_pack_booster")` 临时授予适性，结束或中止时调用 `AtmosphereAPI.revoke(ship, "my_pack_booster")`。每个来源独立，重复授予同一来源只需撤销一次。下次大气战插件更新时刷新减益。
 
@@ -62,8 +62,8 @@ Use the [provider CSV, JSON and Java examples above](#船包登记). Each mod ha
 | Provider array | Java registration | Matches |
 |---|---|---|
 | `atmosphereHullmods` | `registerHullmod` | An installed hullmod |
-| `atmosphereHulls` | `registerHull` | The exact hull ID, including the skin ID for a skin |
-| `atmosphereHullTags` | `registerHullTag` | A hull tag from `ship_data.csv` |
+| `atmosphereHulls` | `registerHull` | The hull or its D-parent ID. Register skins separately. |
+| `atmosphereHullTags` | `registerHullTag` | A tag on the hull or its D-parent from `ship_data.csv` |
 
 `AtmosphereAPI.isAdapted(variant)` returns true if any permanent rule matches. Mobile suit identity alone grants no adaptation. In combat, use `AtmosphereAPI.isAdapted(ship)` to include temporary grants and adaptation inherited through attached modules. An ejected core keeps its own adaptation and loses inheritance until it docks again.
 

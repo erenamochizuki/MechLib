@@ -46,12 +46,11 @@ record CompositeConfig(CompositeProfile profile, Map<String, Float> costs) {
     }
 
     void register(String hull, String mod) {
-        if (CompositeUnitAPI.getProfile(hull) != null) {
+        if (!CompositeUnitAPI.registerFrameIfAbsent(hull, profile)) {
             Global.getLogger(CompositeConfig.class).warn("[MechLib] Duplicate composite profile for "
                     + hull + " in " + mod + "; keeping first");
             return;
         }
-        CompositeUnitAPI.registerFrame(hull, profile);
         costs.forEach((core, dp) -> CompositeCampaignAPI.registerCore(hull, core, dp));
     }
 }

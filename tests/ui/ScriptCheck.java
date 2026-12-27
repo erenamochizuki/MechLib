@@ -1,4 +1,3 @@
-import com.fs.starfarer.loading.scripts.B;
 import org.json.JSONObject;
 import org.moci.mechlib.tests.ui.UiFixture;
 import java.lang.reflect.InvocationTargetException;
@@ -19,10 +18,16 @@ public final class ScriptCheck {
             field.setAccessible(true);
             if (field.get(null) == null) field.set(null, defaults);
         }
-        B loader = new B(engine);
+        Class<?> type;
+        try {
+            type = Class.forName("com.fs.starfarer.loading.scripts.ScriptClassLoader"); // 0.98.5a
+        } catch (ClassNotFoundException olderGame) {
+            type = Class.forName("com.fs.starfarer.loading.scripts.B"); // 0.98a
+        }
+        var loader = (ClassLoader) type.getConstructor(ClassLoader.class).newInstance(engine);
         try {
             loader.loadClass("java.lang.reflect.Proxy");
-            throw new AssertionError("0.98a script restrictions are inactive");
+            throw new AssertionError("Script restrictions are inactive");
         } catch (SecurityException expected) {
             return loader;
         }

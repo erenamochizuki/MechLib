@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
+import org.moci.mechlib.core.HullIds;
 
 /**
  * 取自 data.hullmods.gn.Moci_GNShield。CSV 只注册这个入口，母舰保留原版 FRONT 盾和 360 度盾弧。
@@ -17,8 +18,8 @@ public final class Rx78GNShield extends BaseHullMod {
     public boolean isApplicableToShip(ShipAPI ship) {
         // 复制时替换机体 ID。只开放给示例机及其皮肤，不需要原作的机体标签。
         if (ship == null || ship.getShield() == null || ship.getHullSpec() == null) return false;
-        return HULL_ID.equals(ship.getHullSpec().getHullId())
-                || HULL_ID.equals(ship.getHullSpec().getBaseHullId());
+        return HULL_ID.equals(HullIds.undamagedId(ship.getHullSpec()))
+                || HULL_ID.equals(HullIds.baseId(ship.getHullSpec()));
     }
 
     @Override

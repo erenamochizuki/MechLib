@@ -6,6 +6,7 @@ import com.fs.starfarer.api.campaign.CargoStackAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
+import org.moci.mechlib.core.HullIds;
 
 import java.util.List;
 
@@ -31,8 +32,8 @@ public class Moci_WeaponSwitchHullMod2 extends BaseHullMod {
 
     static boolean supports(ShipVariantAPI variant) {
         return variant != null && variant.getHullSpec() != null
-                && (HULL_ID.equals(variant.getHullSpec().getHullId())
-                    || HULL_ID.equals(variant.getHullSpec().getBaseHullId()));
+                && (HULL_ID.equals(HullIds.undamagedId(variant.getHullSpec()))
+                    || HULL_ID.equals(HullIds.baseId(variant.getHullSpec())));
     }
 
     private static Mode find(List<Mode> modes, String id) {

@@ -65,9 +65,9 @@ public class Moci_CombatSquadOfficierManager {
 
     public static List<PersonAPI> createNewSquad(ShipHullSpecAPI spec) {
         if (spec == null) return List.of();
-        String parent = spec.getDParentHullId();
+        String id = Moci_CombatSquadConfigLoader.squadId(spec);
         List<PersonAPI> people = new ArrayList<>();
-        for (SquadMember member : getSquadConfigFromFile(parent == null ? spec.getHullId() : parent)) {
+        for (SquadMember member : getSquadConfigFromFile(id)) {
             people.add(createSquadOfficer(member));
         }
         return people;

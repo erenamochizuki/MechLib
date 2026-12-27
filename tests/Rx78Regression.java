@@ -83,6 +83,9 @@ public class Rx78Regression {
         check(original.mods.isEmpty() && original.guns.isEmpty(), "original hull modified");
         one.apply();
         one.expect("bazooka","rifle");
+        Build damaged = new Build(ROOT + "_default_D");
+        damaged.apply();
+        damaged.expect("bazooka","rifle");
         two.mods.addAll(Set.of(SWAP+"left_Sabre", SWAP+"right_Sabre"));
         two.apply();
         two.expect("Sabre","Sabre");

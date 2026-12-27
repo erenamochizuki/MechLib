@@ -797,7 +797,7 @@
   "code_Moci_FighterLoadoutRegistry": {
     "t001": "尚未初始化",
     "t002": "未找到战机变体注册方法（B.put(HullVariantSpec)）",
-    "t003": "未找到联队规格注册方法（K.put(String, FighterWingSpec)）"
+    "t003": "未找到兼容的联队规格注册方法"
   },
   "code_Moci_FighterLoadoutService": {
     "t001": "联队规格注册入口不可用：",

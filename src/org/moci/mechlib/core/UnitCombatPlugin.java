@@ -5,7 +5,6 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import org.moci.mechlib.api.CompositeUnitAPI;
-import org.moci.mechlib.api.TransformAPI;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,10 +42,11 @@ public final class UnitCombatPlugin extends BaseEveryFrameCombatPlugin {
         List<ShipAPI> ships = engine.getShips();
         for (int i = 0; i < ships.size(); i++) {
             ShipAPI ship = ships.get(i);
-            if (ship == null || !ship.isAlive() || ship.isHulk() || ship.getHullSpec() == null) continue;
+            if (ship == null || !ship.isAlive() || ship.isHulk()) continue;
             var hull = ship.getHullSpec();
-            if (composite && CompositeUnitAPI.getProfile(hull) != null) frames.add(ship);
-            if (transform && TransformAPI.getProfile(hull) != null) transformers.add(ship);
+            if (hull == null) continue;
+            if (composite && CompositeUnitAPI.getProfileForHull(hull) != null) frames.add(ship);
+            if (transform && TransformRuntime.profileForHull(hull) != null) transformers.add(ship);
         }
         for (int i = 0; i < frames.size(); i++) CompositeUnitAPI.advance(engine, frames.get(i));
         for (int i = 0; i < transformers.size(); i++) {

@@ -108,6 +108,9 @@ final class TurretFixture {
         final List<Object> listeners = new ArrayList<>();
         final List<WeaponAPI> weapons = new ArrayList<>();
         final Vector2f position = new Vector2f();
+        final Vector2f firstDeck = new Vector2f(105f, 97f);
+        final Vector2f secondDeck = new Vector2f(90f, 65f);
+        float deckFacing = 145f;
         final StatBonus ballistic = new StatBonus();
         final StatBonus energy = new StatBonus();
         final MutableStat speed = new MutableStat(100f);
@@ -126,10 +129,14 @@ final class TurretFixture {
         ShipAPI target;
         ShipAPI parent;
         WeaponSlotAPI stationSlot;
+        String dParent;
+        ShipHullSpecAPI parentHull;
 
         Hull(String id, ShipAPI.HullSize size) {
             var turret = fake(WeaponSlotAPI.class, (n, a) -> switch (n) {
                 case "getId" -> "TURRET";
+                case "getArc" -> 80f;
+                case "computeMidArcAngle" -> 120f;
                 case "isTurret" -> true;
                 case "getSlotSize" -> WeaponAPI.WeaponSize.LARGE;
                 case "getWeaponType" -> WeaponAPI.WeaponType.ENERGY;
@@ -138,19 +145,28 @@ final class TurretFixture {
             });
             var deck = fake(WeaponSlotAPI.class, (n, a) -> switch (n) {
                 case "getId" -> "DECK";
-                case "computePosition" -> position;
+                case "computePosition" -> firstDeck;
+                case "computeMidArcAngle" -> deckFacing;
+                default -> null;
+            });
+            var spare = fake(WeaponSlotAPI.class, (n, a) -> switch (n) {
+                case "getId" -> "SPARE";
+                case "computePosition" -> secondDeck;
+                case "computeMidArcAngle" -> deckFacing + 90f;
                 default -> null;
             });
             var variant = fake(ShipVariantAPI.class, (n, a) -> switch (n) {
                 case "getHullMods" -> mods;
                 case "hasHullMod" -> mods.contains(a[0]);
-                case "getLaunchBaysSlotIds" -> List.of("DECK");
-                case "getSlot" -> "DECK".equals(a[0]) ? deck : turret;
+                case "getLaunchBaysSlotIds" -> decks > 1 ? List.of("DECK", "SPARE") : List.of("DECK");
+                case "getSlot" -> "DECK".equals(a[0]) ? deck : "SPARE".equals(a[0]) ? spare : turret;
                 default -> null;
             });
             var spec = fake(ShipHullSpecAPI.class, (n, a) -> switch (n) {
                 case "getHullSize" -> size;
-                case "getHullId" -> id;
+                case "getHullId" -> dParent == null ? id : id + "_default_D";
+                case "getDParentHullId" -> dParent;
+                case "getDParentHull" -> parentHull;
                 case "getAllWeaponSlotsCopy" -> List.of(turret);
                 case "getFighterBays" -> decks;
                 default -> null;
@@ -210,9 +226,11 @@ final class TurretFixture {
     }
 
     static final class Sprite {
+        final List<Float> angles = new ArrayList<>();
         float x, y, width, height, angle, alpha;
         Color color;
         boolean additive;
+        int normalDraws, glowDraws;
         final SpriteAPI api = fake(SpriteAPI.class, (n, a) -> {
             switch (n) {
                 case "getWidth", "getHeight" -> { return 240f; }
@@ -221,7 +239,12 @@ final class TurretFixture {
                 case "setAlphaMult" -> alpha = (float) a[0];
                 case "setColor" -> color = (Color) a[0];
                 case "setAdditiveBlend" -> additive = true;
-                case "renderAtCenter" -> { x = (float) a[0]; y = (float) a[1]; }
+                case "setNormalBlend" -> additive = false;
+                case "renderAtCenter" -> {
+                    x = (float) a[0]; y = (float) a[1];
+                    if (additive) { glowDraws++; angles.add(angle); }
+                    else normalDraws++;
+                }
             }
             return null;
         });

@@ -92,6 +92,17 @@ public final class AtmosphereRegression {
         AtmosphereAPI.registerHull("pack_frame");
         unit.hullId = "pack_frame_skin";
         check(!AtmosphereAPI.isAdapted(unit.variant), "skin is a distinct hull");
+        unit.hullId = "pack_frame_skin_default_D";
+        check(!AtmosphereAPI.isAdapted(unit.ship), "damaged skin stays distinct");
+        unit.hullId = "pack_frame_default_D";
+        check(AtmosphereAPI.isAdapted(unit.ship) && AtmosphereAPI.isAdapted(unit.variant), "default D-hull suffix");
+        unit.dParent = new Unit();
+        unit.dParent.hullId = "pack_frame_skin";
+        check(!AtmosphereAPI.isAdapted(unit.ship), "explicit parent wins over the ID suffix");
+        unit.dParent.hullId = "pack_frame";
+        unit.hullId = "custom_damaged_model";
+        check(AtmosphereAPI.isAdapted(unit.variant), "D-parent metadata without suffix");
+        unit.dParent = null;
         unit.hullId = "pack_frame";
         check(AtmosphereAPI.isAdapted(unit.ship) && AtmosphereAPI.isAdapted(unit.variant), "actual hull id");
         unit.variant = null;
@@ -101,6 +112,9 @@ public final class AtmosphereRegression {
         check(!AtmosphereAPI.isAdapted(tagged.ship), "variant tag alone does not qualify");
         tagged.tags.add("pack_air");
         check(AtmosphereAPI.isAdapted(tagged.ship) && AtmosphereAPI.isAdapted(tagged.variant), "hull tag");
+        unit.dParent = tagged;
+        unit.hullId = "tagged_default_D";
+        check(AtmosphereAPI.isAdapted(unit.ship), "D-parent tag");
         reject(() -> AtmosphereAPI.registerHullmod(null));
         reject(() -> AtmosphereAPI.registerHullTag(" "));
         reject(() -> AtmosphereAPI.registerHull(""));
@@ -171,11 +185,14 @@ public final class AtmosphereRegression {
             return maneuver.get(m.getName());
         });
         String hullId = "ordinary";
+        Unit dParent;
         ShipAPI parent;
         boolean module = true;
         WeaponSlotAPI slot = SLOT;
         final ShipHullSpecAPI hull = proxy(ShipHullSpecAPI.class, (p, m, a) -> switch (m.getName()) {
             case "getHullId" -> hullId;
+            case "getDParentHullId" -> dParent == null ? null : dParent.hullId;
+            case "getDParentHull" -> dParent == null ? null : dParent.hull;
             case "getBaseHullId" -> "pack_frame";
             case "hasTag" -> tags.contains(a[0]);
             default -> throw new AssertionError(m);

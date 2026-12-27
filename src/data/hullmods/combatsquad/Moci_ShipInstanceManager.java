@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import org.moci.mechlib.core.HullIds;
 
 /**
  * Moci舰船实例管理器
@@ -209,25 +210,9 @@ public class Moci_ShipInstanceManager {
         return cleanedCount;
     }
     
-    /**
-     * 获取有效的船体ID
-     * 
-     * 优先使用getDParentHullId()以支持损坏版本的船只，
-     * 如果不可用则使用getHullId()
-     * 
-     * @param ship 目标舰船
-     * @return 有效的船体ID
-     */
+    /** 损坏和修复不改变实例所属的型号。 */
     private static String getEffectiveHullId(ShipAPI ship) {
-        if (ship == null || ship.getHullSpec() == null) {
-            return "unknown";
-        }
-        
-        String hullId = ship.getHullSpec().getDParentHullId();
-        if (hullId == null || hullId.isEmpty()) {
-            hullId = ship.getHullSpec().getHullId();
-        }
-        
+        String hullId = ship == null ? null : HullIds.undamagedId(ship.getHullSpec());
         return hullId != null ? hullId : "unknown";
     }
     

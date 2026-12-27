@@ -16,9 +16,9 @@ public final class TransformAPI {
         return TransformRuntime.profile(hullId);
     }
 
-    /** Falls back to the undamaged hull for a ship with D-mods. */
-    public static TransformProfile getProfile(ShipHullSpecAPI hull) {
-        return TransformRuntime.profile(hull);
+    /** Prefer this over string lookup when the spec has an explicit D-parent. */
+    public static TransformProfile getProfileForHull(ShipHullSpecAPI hull) {
+        return TransformRuntime.profileForHull(hull);
     }
 
     /** Last completed mode, or null for an unregistered hull. */

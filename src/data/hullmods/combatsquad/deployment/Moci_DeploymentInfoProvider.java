@@ -1,6 +1,7 @@
 package data.hullmods.combatsquad.deployment;
 
 import data.hullmods.combatsquad.Moci_CombatSquadOfficierManager;
+import data.hullmods.combatsquad.Moci_CombatSquadConfigLoader;
 import data.hullmods.combatsquad.Moci_CustomWingmanManager;
 import data.hullmods.combatsquad.Moci_CombatSquadV2;
 
@@ -54,7 +55,7 @@ public class Moci_DeploymentInfoProvider {
     }
 
     static List<Integer> mixedPoints(String commanderId, com.fs.starfarer.api.combat.ShipHullSpecAPI hull) {
-        String id = hull.getDParentHullId() == null ? hull.getHullId() : hull.getDParentHullId();
+        String id = Moci_CombatSquadConfigLoader.squadId(hull);
         List<SquadMember> defaults = Moci_CombatSquadOfficierManager.getSquadConfigFromFile(id);
         List<Integer> points = null;
         for (int i = 0; i < defaults.size(); i++) {
@@ -215,10 +216,7 @@ public class Moci_DeploymentInfoProvider {
         }
         
         // 默认配置信息
-        String hullId = ship.getHullSpec().getDParentHullId();
-        if (hullId == null) {
-            hullId = ship.getHullSpec().getHullId();
-        }
+        String hullId = Moci_CombatSquadConfigLoader.squadId(ship.getHullSpec());
         List<Integer> defaultDPs = getDefaultWingmanDeploymentPoints(hullId);
         debug.append("Default Wingman DPs: ").append(defaultDPs).append("\n");
         

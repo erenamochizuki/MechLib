@@ -175,11 +175,12 @@ public final class ContentRegistry {
     public static Set<String> wingTags() { initialize(); return Collections.unmodifiableSet(tags); }
     public static Set<String> wingIds() { initialize(); return Collections.unmodifiableSet(ids); }
     public static boolean supports(String leader, String ally) {
-        return support.containsKey(leader) && support.get(leader).contains(ally);
+        var allies = support.get(HullIds.key(leader, support.keySet()));
+        return allies != null && allies.contains(HullIds.key(ally, allies));
     }
     public static MechProfile profile(ShipAPI ship) {
         if (profiles.isEmpty() || ship == null || ship.getHullSpec() == null) return MechProfile.DEFAULT;
-        return profiles.getOrDefault(ship.getHullSpec().getHullId(), MechProfile.DEFAULT);
+        return profiles.getOrDefault(HullIds.key(ship.getHullSpec(), profiles.keySet()), MechProfile.DEFAULT);
     }
     public static void allowWing(String id) { ids.add(requireId(id)); }
     public static void allowWingTag(String tag) { tags.add(requireId(tag)); }
