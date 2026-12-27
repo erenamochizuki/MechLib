@@ -42,7 +42,11 @@ public final class CompositeRegression {
         boolean locked, invalidTarget, landing, phased;
 
         Hull(String id) {
-            ShipHullSpecAPI spec = fake(ShipHullSpecAPI.class, (n, a) -> n.equals("getHullId") ? id : null);
+            ShipHullSpecAPI spec = fake(ShipHullSpecAPI.class, (n, a) -> switch (n) {
+                case "getHullId" -> id;
+                case "getDParentHullId" -> id.endsWith("_default_D") ? id.replace("_default_D", "") : null;
+                default -> null;
+            });
             ship = fake(ShipAPI.class, (n, a) -> switch (n) {
                 case "getCustomData" -> data;
                 case "setCustomData" -> data.put((String) a[0], a[1]);
@@ -102,7 +106,20 @@ public final class CompositeRegression {
         manualCycle();
         automatic();
         inactive();
+        damagedHull();
         System.out.println("CompositeRegression: " + checks + " checks passed");
+    }
+
+    private static void damagedHull() {
+        Hull frame = new Hull("frame_default_D"), core = frame.add("CORE");
+        frame.tick();
+        check(getCore(frame.ship) == core.ship && isDockedCore(core.ship), "D-hull uses the undamaged profile");
+        check(eject(frame.ship) && isEjected(frame.ship) && getFrame(core.ship) == frame.ship, "D-hull ejects");
+        check(getProfile("frame_default_D") == null, "string lookup stays exact");
+        var own = new CompositeProfile("OTHER", false, 0f, false, false);
+        registerFrame("frame_default_D", own);
+        check(getProfile(frame.ship.getHullSpec()) == own, "explicit D-hull registration wins");
+        check(getCore(new Hull("unknown_default_D").ship) == null, "unregistered D-hull ignored");
     }
 
     private static void manualCycle() {

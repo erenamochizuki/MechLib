@@ -44,7 +44,7 @@ public final class UnitCombatPlugin extends BaseEveryFrameCombatPlugin {
         for (int i = 0; i < ships.size(); i++) {
             ShipAPI ship = ships.get(i);
             if (ship == null || !ship.isAlive() || ship.isHulk() || ship.getHullSpec() == null) continue;
-            String hull = ship.getHullSpec().getHullId();
+            var hull = ship.getHullSpec();
             if (composite && CompositeUnitAPI.getProfile(hull) != null) frames.add(ship);
             if (transform && TransformAPI.getProfile(hull) != null) transformers.add(ship);
         }

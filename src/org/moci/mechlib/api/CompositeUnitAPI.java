@@ -3,8 +3,10 @@ package org.moci.mechlib.api;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import org.moci.mechlib.core.HullLookup;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,11 +32,12 @@ public final class CompositeUnitAPI {
     }
 
     public static boolean hasProfiles() { return !profiles.isEmpty(); }
+    /** Exact registration only. Use the hull spec overload for a ship that may have D-mods. */
     public static CompositeProfile getProfile(String hullId) { return profiles.get(hullId); }
+    public static CompositeProfile getProfile(ShipHullSpecAPI hull) { return HullLookup.get(profiles, hull); }
 
     private static CompositeProfile profile(ShipAPI frame) {
-        return profiles.isEmpty() || frame == null || frame.getHullSpec() == null
-                ? null : profiles.get(frame.getHullSpec().getHullId());
+        return frame == null ? null : getProfile(frame.getHullSpec());
     }
 
     /** The same combat entity is returned while mounted and while flying independently. */

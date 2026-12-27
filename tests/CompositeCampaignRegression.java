@@ -55,7 +55,7 @@ public final class CompositeCampaignRegression {
                   "mobileSuitHullmods":["my_suit"],
                   "transformProfiles":{"pilot":{"initialMode":"a","modes":[{"id":"a"}]}},
                   "compositeProfiles":{"frame":{"moduleSlotId":"CORE","coreDependent":true,
-                    "manualEject":true,"allowRedock":true,"ejectHullFraction":0.25,
+                    "manualEject":true,"allowRedock":true,"ejectHullFraction":0.25,"keepCoreOnFrameLoss":true,
                     "coreDeploymentPoints":{"pilot":0,"heavy":4}}}
                 }
                 """);
@@ -66,12 +66,14 @@ public final class CompositeCampaignRegression {
             default -> null;
         }));
         ContentRegistry.initialize();
-        check(new CompositeProfile("CORE", true, .25f, true, true).equals(CompositeUnitAPI.getProfile("frame")),
+        check(new CompositeProfile("CORE", true, .25f, true, true, true).equals(CompositeUnitAPI.getProfile("frame")),
                 "JSON frame profile");
         check(TransformAPI.getProfile("pilot") != null && CollisionAPI.isMobileSuit(fake(ShipVariantAPI.class,
                 (n,a) -> n.equals("hasHullMod") && "my_suit".equals(a[0]))), "sibling registry entries coexist");
         registerCore("frame", "extra", 2f);
         check(getExtraDeploymentPoints(new Variant("frame", core("extra")).api) == 2f, "Java cost extension");
+        check(getExtraDeploymentPoints(new Variant("frame_default_D", core("heavy_default_D")).api) == 4f,
+                "D-hull frame and core keep their surcharge");
         for (float value : new float[]{Float.NaN, Float.POSITIVE_INFINITY, -1f}) {
             try {
                 registerCore("frame", "heavy", value);
@@ -178,7 +180,11 @@ public final class CompositeCampaignRegression {
         Variant(String hull, ShipVariantAPI installed) {
             id = hull;
             module = installed;
-            var spec = fake(ShipHullSpecAPI.class, (n,a) -> n.equals("getHullId") ? hull : null);
+            var spec = fake(ShipHullSpecAPI.class, (n,a) -> switch (n) {
+                case "getHullId" -> hull;
+                case "getDParentHullId" -> hull.endsWith("_default_D") ? hull.replace("_default_D", "") : null;
+                default -> null;
+            });
             api = fake(ShipVariantAPI.class, (n,a) -> switch (n) {
                 case "getHullSpec" -> spec;
                 case "isFighter" -> hull.equals("fighter");

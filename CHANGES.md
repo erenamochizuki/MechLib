@@ -1,5 +1,14 @@
 # MechLib 版本记录
 
+## 未发布 / Unreleased
+
+- 带 D 插的外框和可变形机体沿用完好船体的登记，不再失去分离和变形功能。核心部署点同样适用。
+- 打捞损失的外框时，存活核心保留实际结构值。
+- [复合机](docs/复合机.md#战役交战与撤退)新增 `keepCoreOnFrameLoss`，外框损失后存活核心可作为独立舰船留在舰队。默认关闭。
+- Frames and transforming units with D-mods now use the undamaged hull's registration. Core deployment points follow the same rule.
+- Recovering a lost frame keeps its surviving core's actual hull.
+- [Composite units](docs/Unit-API.md#eject-return-and-swap) can set `keepCoreOnFrameLoss` to keep a surviving core as its own ship after the frame is lost. Off by default.
+
 ## MechLib 1.3.2 · Starsector 0.98a
 
 - [复合机](docs/复合机.md#战役交战与撤退)修复了存活的分离核心在战役结算时被判定损毁的问题。核心和外框可以分别撤退，下一轮交战保留核心的实际战损和有限弹药。

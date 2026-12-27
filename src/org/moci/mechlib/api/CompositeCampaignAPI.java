@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.loading.VariantSource;
+import org.moci.mechlib.core.HullLookup;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,12 +34,12 @@ public final class CompositeCampaignAPI {
     /** Raw surcharge before other deployment point modifiers, independent of combat ejection. */
     public static float getExtraDeploymentPoints(ShipVariantAPI frame) {
         if (frame == null || frame.getHullSpec() == null) return 0f;
-        String hull = frame.getHullSpec().getHullId();
-        Map<String, Float> allowed = costs.get(hull);
+        Map<String, Float> allowed = HullLookup.get(costs, frame.getHullSpec());
         if (allowed == null) return 0f;
-        ShipVariantAPI core = installed(frame, CompositeUnitAPI.getProfile(hull));
-        if (core == null || core.getHullSpec() == null) return 0f;
-        return allowed.getOrDefault(core.getHullSpec().getHullId(), 0f);
+        ShipVariantAPI core = installed(frame, CompositeUnitAPI.getProfile(frame.getHullSpec()));
+        if (core == null) return 0f;
+        Float cost = HullLookup.get(allowed, core.getHullSpec());
+        return cost == null ? 0f : cost;
     }
 
     private static ShipVariantAPI installed(ShipVariantAPI frame, CompositeProfile profile) {
@@ -101,16 +102,16 @@ public final class CompositeCampaignAPI {
 
         ShipVariantAPI original = frame.getVariant();
         if (original == null || original.getHullSpec() == null) return false;
-        String hull = original.getHullSpec().getHullId();
-        CompositeProfile profile = CompositeUnitAPI.getProfile(hull);
+        CompositeProfile profile = CompositeUnitAPI.getProfile(original.getHullSpec());
         ShipVariantAPI current = installed(original, profile);
         if (current == null || current.getHullSpec() == null) return false;
-        String nextHull = parked.getHullSpec().getHullId();
-        Map<String, Float> allowed = costs.get(hull);
+        Map<String, Float> allowed = HullLookup.get(costs, original.getHullSpec());
         if (allowed == null) {
-            if (!current.getHullSpec().getHullId().equals(nextHull)) return false;
-        } else if (!allowed.containsKey(nextHull) || (allowed.get(nextHull) > 0f && !original.hasHullMod(DP_HULLMOD))) {
-            return false;
+            String currentHull = HullLookup.undamagedId(current.getHullSpec());
+            if (!currentHull.equals(HullLookup.undamagedId(parked.getHullSpec()))) return false;
+        } else {
+            Float cost = HullLookup.get(allowed, parked.getHullSpec());
+            if (cost == null || (cost > 0f && !original.hasHullMod(DP_HULLMOD))) return false;
         }
 
         // STOCK means "use the shared original" to setModuleVariant, even for a different hull.

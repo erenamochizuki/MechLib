@@ -61,8 +61,13 @@ public final class MechLibPlugin extends BaseModPlugin {
             for (var listener : new ArrayList<>(manager.getListeners(Moci_CombatSquadBattleListener.class))) {
                 manager.removeListener(listener);
             }
+            for (var listener : new ArrayList<>(manager.getListeners(CompositeEngagementListener.class))) {
+                manager.removeListener(listener);
+            }
         }
-        sector.addTransientListener(new CompositeEngagementListener());
+        var composites = new CompositeEngagementListener();
+        sector.addTransientListener(composites);
+        if (manager != null) manager.addListener(composites, true); // for ShipRecoveryListener
         sector.addTransientListener(new Moci_CombatSquadBattleListener());
     }
 }

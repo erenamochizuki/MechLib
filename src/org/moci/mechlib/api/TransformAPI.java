@@ -1,6 +1,7 @@
 package org.moci.mechlib.api;
 
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import org.moci.mechlib.core.TransformRuntime;
 
 /** Register hulls on application load. All ship-specific calls run on the combat thread. */
@@ -13,6 +14,11 @@ public final class TransformAPI {
 
     public static TransformProfile getProfile(String hullId) {
         return TransformRuntime.profile(hullId);
+    }
+
+    /** Falls back to the undamaged hull for a ship with D-mods. */
+    public static TransformProfile getProfile(ShipHullSpecAPI hull) {
+        return TransformRuntime.profile(hull);
     }
 
     /** Last completed mode, or null for an unregistered hull. */

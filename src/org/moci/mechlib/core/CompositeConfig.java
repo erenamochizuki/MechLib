@@ -23,7 +23,8 @@ record CompositeConfig(CompositeProfile profile, Map<String, Float> costs) {
                     entry.has("coreDependent") && entry.getBoolean("coreDependent"),
                     entry.has("ejectHullFraction") ? (float) entry.getDouble("ejectHullFraction") : 0f,
                     entry.has("manualEject") && entry.getBoolean("manualEject"),
-                    entry.has("allowRedock") && entry.getBoolean("allowRedock"));
+                    entry.has("allowRedock") && entry.getBoolean("allowRedock"),
+                    entry.has("keepCoreOnFrameLoss") && entry.getBoolean("keepCoreOnFrameLoss"));
             Map<String, Float> costs = new LinkedHashMap<>();
             if (entry.has("coreDeploymentPoints")) {
                 JSONObject values = entry.getJSONObject("coreDeploymentPoints");
