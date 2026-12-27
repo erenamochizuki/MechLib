@@ -1,6 +1,6 @@
 # MechLib 版本记录
 
-## 未发布 / Unreleased
+## MechLib 1.3.2 · Starsector 0.98a
 
 - [复合机](docs/复合机.md#战役交战与撤退)修复了存活的分离核心在战役结算时被判定损毁的问题。核心和外框可以分别撤退，下一轮交战保留核心的实际战损和有限弹药。
 - [Composite units](docs/Unit-API.md#eject-return-and-swap) now retain surviving ejected cores in their original slots across campaign engagements. Either part can retreat first. Hull damage, armor and limited ammo carry over to the next deployment.
