@@ -100,6 +100,7 @@ public final class CaptainRegression {
         final Vector2f pos = new Vector2f();
         final Map<String, Stat> attributes = new HashMap<>();
         final Map<String, Bonus> bonuses = new HashMap<>();
+        final Map<String, Object> custom = new HashMap<>();
         final DynamicStatsAPI dynamic = stub(DynamicStatsAPI.class, (n, a) ->
                 bonuses.computeIfAbsent((String) a[0], k -> new Bonus()));
         final MutableShipStatsAPI stats = stub(MutableShipStatsAPI.class, (n, a) ->
@@ -125,6 +126,9 @@ public final class CaptainRegression {
                 case "getVariant" -> variant;
                 case "getOwner" -> owner;
                 case "getHullSpec" -> spec;
+                case "getCustomData" -> custom;
+                case "setCustomData" -> custom.put((String) a[0], a[1]);
+                case "removeCustomData" -> custom.remove(a[0], a.length > 1 ? a[1] : custom.get(a[0]));
                 case "getLocation" -> pos;
                 case "isAlive" -> alive;
                 case "isHulk" -> !alive;
@@ -242,6 +246,12 @@ public final class CaptainRegression {
         other.mobility(100, "unrelated hull");
         check(b.hud.containsKey(Moci_CaptainMachine.STATUS_KEY_WINGMAN), "wingman status inside");
         check(b.plugins.size() == 1, "one combat plugin after repeated advances");
+        check(b.data.get(Moci_CaptainMachine.CM_DATA_KEY + "_" + captain.ship.getId())
+                        instanceof Moci_CaptainMachine.CaptainMachineData,
+                "legacy engine customData key retained");
+        check(Moci_CaptainMachine.STATUS_KEY != null && Moci_CaptainMachine.STATUS_KEY_EFFECTS != null
+                        && Moci_CaptainMachine.STATUS_KEY_WINGMAN != null,
+                "legacy HUD keys retained");
         b.paused = true;
         int scans = b.gridQueries + b.shipLists, writes = escort.writes() + captain.writes();
         escort.pos.x = 1500;

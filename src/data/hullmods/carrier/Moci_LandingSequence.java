@@ -266,7 +266,9 @@ public class Moci_LandingSequence extends BaseHullMod {
         );
         
         // 遍历所有友军舰船
-        for(ShipAPI s: AIUtils.getAlliesOnMap(ship)){
+		float maximumDistanceSq = maxSearchDistance * maxSearchDistance;
+		for (ShipAPI s : Global.getCombatEngine().getShips()) {
+			if (s == ship || s.getOwner() != ship.getOwner() || s.isHulk() || s.isShuttlePod()) continue;
             allyCount++;
             String rejectReason = getCarrierLandingBlockReason(s);
             if (rejectReason != null) {
@@ -274,19 +276,14 @@ public class Moci_LandingSequence extends BaseHullMod {
                 continue;
             }
 
-            float currDist = Misc.getDistance(s.getLocation(),ship.getLocation());
+			float distanceSq = Misc.getDistanceSq(s.getLocation(), ship.getLocation());
+			if (isAmmoRefit && distanceSq > maximumDistanceSq) {
+				distanceRejectedCount++;
+				incrementReasonCount(rejectReasons, "distance_limit");
+				continue;
+			}
+            float currDist = (float) Math.sqrt(distanceSq);
             
-            // 应用距离限制：仅在弹药不足且距离超过限制时跳过
-            if (isAmmoRefit && currDist > maxSearchDistance) {
-                distanceRejectedCount++;
-                incrementReasonCount(rejectReasons, "distance_limit");
-                Global.getLogger(Moci_LandingSequence.class).debug(
-                     ship.getName() + " 跳过距离过远的航母: " + s.getName() + 
-                     " (距离: " + String.format("%.0f", currDist) + " > 限制: " + searchDistanceText + ")"
-                 );
-                 continue;
-             }
-             
             availableCarrierCount++;
             float candidateScore = currDist;
             if (preferredCarrierId != null && preferredCarrierId.equals(s.getId())) {
@@ -526,7 +523,8 @@ public class Moci_LandingSequence extends BaseHullMod {
             return false;
         }
         float range = Moci_RefitPolicy.STANDALONE_AMMO_REFIT_CARRIER_RANGE;
-        for (ShipAPI ally : AIUtils.getAlliesOnMap(ship)) {
+		for (ShipAPI ally : Global.getCombatEngine().getShips()) {
+			if (ally == ship || ally.getOwner() != ship.getOwner() || ally.isHulk() || ally.isShuttlePod()) continue;
             if (Misc.getDistance(ally.getLocation(), ship.getLocation()) <= range
                     && isSuitableCarrierToLand(ally)) {
                 return true;

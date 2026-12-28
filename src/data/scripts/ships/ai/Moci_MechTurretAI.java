@@ -308,14 +308,17 @@ public class Moci_MechTurretAI extends BasicShipAI {
 
         ShipAPI best = null;
         float bestDistanceSq = Float.MAX_VALUE;
-        for (ShipAPI ally : AIUtils.getNearbyAllies(ship, range)) {
-            if (ally == null || ally == ship) {
+		for (ShipAPI ally : Global.getCombatEngine().getShips()) {
+			if (ally == null || ally == ship || ally.getOwner() != ship.getOwner()
+					|| ally.isHulk() || ally.isShuttlePod()) {
                 continue;
             }
-            if (!canUseAsTurretHost(ship, ally)) {
+			float distanceSq = Misc.getDistanceSq(ship.getLocation(), ally.getLocation());
+			float edgeRange = range + ship.getCollisionRadius() + ally.getCollisionRadius();
+			if (distanceSq > edgeRange * edgeRange
+					|| !canUseAsTurretHost(ship, ally)) {
                 continue;
             }
-            float distanceSq = Misc.getDistanceSq(ship.getLocation(), ally.getLocation());
             if (best == null || distanceSq < bestDistanceSq) {
                 best = ally;
                 bestDistanceSq = distanceSq;
@@ -331,10 +334,11 @@ public class Moci_MechTurretAI extends BasicShipAI {
 
         ShipAPI best = null;
         float bestDistanceSq = Float.MAX_VALUE;
-        for (ShipAPI ally : AIUtils.getAlliesOnMap(ship)) {
+		for (ShipAPI ally : Global.getCombatEngine().getShips()) {
             if (ally == null || ally == ship) {
                 continue;
             }
+			if (ally.getOwner() != ship.getOwner() || ally.isHulk() || ally.isShuttlePod()) continue;
             if (!canUseAsTurretHost(ship, ally)) {
                 continue;
             }
