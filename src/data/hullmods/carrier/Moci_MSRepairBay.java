@@ -10,7 +10,12 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.combat.listeners.AdvanceableListener;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.loading.FighterWingSpecAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 public class Moci_MSRepairBay extends BaseHullMod {
     private static final String TEXT_ID = "Moci_MSRepairBay";
@@ -178,5 +183,26 @@ public class Moci_MSRepairBay extends BaseHullMod {
             default:
                 return null;
         }
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = 3f;
+        float opad = 10f;
+        Color hl = Misc.getHighlightColor();
+        Color good = Misc.getPositiveHighlightColor();
+
+        tooltip.addPara("舰内设有专为机动兵器定制的整备机库与快速出击通道，大幅提升机动兵器的战时整备与补充效率。", pad);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 友军 %s 在本舰着舰整备的耗时缩短 %s 。",
+                pad, new Color[]{hl, hl, good}, "#", "机动兵器", "50%");
+        tooltip.addPara("%s 本舰各联队首次全部出动后， %s 联队缺员时可快速补充 %s 架。各机库独立冷却，时长为该联队实际整备时间的 %s 。",
+                pad, new Color[]{hl, hl, good, hl}, "#", "机动兵器舰载机", "1", "50%");
     }
 }

@@ -2,7 +2,12 @@ package data.hullmods.carrier;
 
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
+
+import java.awt.Color;
 
 /**
  * Moci_RepairBayHullModEffect - 修理舱船体模组效果
@@ -136,5 +141,23 @@ public class Moci_RepairBayHullModEffect extends BaseHullMod {
         if (index == 1) return Moci_TextLoader.getText(TEXT_ID, "description.param_ms");
         if (index == 2) return Moci_TextLoader.getText(TEXT_ID, "description.param_maintenance");
         return null;
+    }
+
+    @Override
+    public boolean shouldAddDescriptionToTooltip(ShipAPI.HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+        return false;
+    }
+
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        float pad = 3f;
+        float opad = 10f;
+        Color hl = Misc.getHighlightColor();
+
+        tooltip.addPara("集成了专为机动兵器设计的维护与检修设备，可在战斗中为返航机体提供维修与补给，维持其持续作战能力。", pad);
+        tooltip.addSectionHeading("特殊效果", Alignment.MID, opad);
+        tooltip.addPara("%s 具备着舰能力的友军 %s 可在本舰整备，恢复结构、装甲和战备值(CR)，并补充弹药。",
+                pad, new Color[]{hl, hl}, "#", "机动兵器");
     }
 }

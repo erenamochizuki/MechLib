@@ -1,5 +1,11 @@
 # MechLib 版本记录
 
+## MechLib 1.3.4 · Starsector 0.98a-RC8 / 0.98.5a-RC10
+
+- 队长机的友军光环按战斗统一管理。范围仍为 1500，多个来源不叠加。失去最后一个有效来源后，移除航速、加减速、转向加速度和最大转速的 30% 加成，保留其他改装的加成。
+- 通过附近舰船缓存减少网格查询，在覆盖关系改变时更新属性。队长自己的支援数量仍分别计算，满编减伤显示为实际的 24%。更新两种整备设施说明。
+- A single combat plugin tracks captain auras. Overlapping coverage grants one 30% mobility bonus. Leaving the last aura or losing its source clears all five modifiers. Captain tooltips and the combat HUD now show the effective 24% damage reduction at full support.
+
 ## MechLib 1.3.3 · Starsector 0.98a-RC8 / 0.98.5a-RC10
 
 - [复合机战后回收](docs/复合机.md#玩家损失外框后)保留幸存分离核心的真实结构值。可选 `keepCoreOnFrameLoss` 让核心在外框损失后独立入队，默认关闭。入队时按核心单次部署的 CR 消耗扣减战备。感谢 gomarz 的贡献。

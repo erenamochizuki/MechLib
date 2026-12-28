@@ -1,14 +1,14 @@
 # MechLib unit API
 
-MechLib 1.3.3 supports Starsector 0.98a-RC8 and 0.98.5a-RC10 with a shared JAR.
+MechLib 1.3.4 supports Starsector 0.98a-RC8 and 0.98.5a-RC10 with a shared JAR.
 
 See [atmospheric adaptation and the ArmaA integration example](Atmosphere.md#english) and [funnel weapon modifiers](Funnels.md#english). Both features work independently of identity cards, transformation and composite frames.
 
 ## Build and install
 
-Choose [MechLib-1.3.3-0.98a-RC8.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.3/MechLib-1.3.3-0.98a-RC8.zip) or [MechLib-1.3.3-0.98.5a-RC10.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.3/MechLib-1.3.3-0.98.5a-RC10.zip) for your game build. Install the JAR and data together. If using the release archive, skip to step 4. To build from source, use JDK 17 and Maven 3.8 or later.
+Choose [MechLib-1.3.4-0.98a-RC8.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.4/MechLib-1.3.4-0.98a-RC8.zip) or [MechLib-1.3.4-0.98.5a-RC10.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.4/MechLib-1.3.4-0.98.5a-RC10.zip) for your game build. Install the JAR and data together. If using the release archive, skip to step 4. To build from source, use JDK 17 and Maven 3.8 or later.
 
-1. Check the JAR names in [pom.xml](https://github.com/erenamochizuki/MechLib/blob/v1.3.3/pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
+1. Check the JAR names in [pom.xml](https://github.com/erenamochizuki/MechLib/blob/v1.3.4/pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
 2. From the MechLib root, run the following command with your paths. If you already have the default sibling Moci project layout, `mvn clean package` is sufficient.
 
 ```sh
