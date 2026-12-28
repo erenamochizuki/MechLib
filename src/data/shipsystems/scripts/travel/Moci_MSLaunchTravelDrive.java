@@ -23,6 +23,7 @@ import com.fs.starfarer.api.util.Misc;
 import java.util.List;
 import data.hullmods.carrier.Moci_LandingSequence;
 import data.hullmods.module.Moci_ModuleCollisionSync;
+import org.moci.mechlib.api.CombatQuery;
 import data.scripts.combat.Moci_LaunchLifecycle;
 import data.scripts.combat.Moci_LaunchLifecycle.Reservation;
 import data.scripts.util.Moci_TravelDriveControl;
@@ -46,6 +47,7 @@ import data.scripts.util.Moci_TravelDriveControl;
  * @author Moci
  */
 public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
+    private static final float CARRIER_QUERY_MARGIN = 5000f;
     private static final boolean ENABLE_DEBUG_LOGS = false;
     private static final String LOG_PREFIX = "[MOCI_LAUNCH] ";
 
@@ -239,17 +241,20 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
      */
     private ShipAPI getRandomCarrier(ShipAPI ship) {
         String remembered = Moci_LandingSequence.getRememberedLandingCarrierId(ship);
-        ShipAPI fallback = null;
-		for (ShipAPI candidate : Global.getCombatEngine().getShips()) {
-			// CombatUtils.getShipsWithinRange(location, r) includes candidate hull radius.
-			float radius = 20000f + candidate.getCollisionRadius();
-			if (candidate.isShuttlePod()
-					|| Misc.getDistanceSq(ship.getLocation(), candidate.getLocation()) > radius * radius) continue;
-            if (!canLaunchFrom(ship, candidate)) continue;
-            if (remembered == null || remembered.equals(candidate.getId())) return candidate;
-            if (fallback == null) fallback = candidate;
-        }
-        return fallback;
+        ShipAPI[] preferred = {null};
+        ShipAPI[] fallback = {null};
+        CombatQuery.forEachBroadPhase(ship, 20000f, CARRIER_QUERY_MARGIN,
+                (source, candidate) -> !candidate.isShuttlePod(), candidate -> {
+                    float radius = 20000f + candidate.getCollisionRadius();
+                    if (Misc.getDistanceSq(ship.getLocation(), candidate.getLocation()) > radius * radius
+                            || !canLaunchFrom(ship, candidate)) return;
+                    if (preferred[0] == null && (remembered == null || remembered.equals(candidate.getId()))) {
+                        preferred[0] = candidate;
+                    } else if (fallback[0] == null) {
+                        fallback[0] = candidate;
+                    }
+                });
+        return preferred[0] != null ? preferred[0] : fallback[0];
     }
 
     private static boolean canLaunchFrom(ShipAPI ship, ShipAPI carrier) {

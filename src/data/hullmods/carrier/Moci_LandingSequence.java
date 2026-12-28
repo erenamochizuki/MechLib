@@ -22,6 +22,7 @@ import data.scripts.combat.Moci_NavigationIndicator;
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.scripts.ships.ai.Moci_MechTurretAI;
 import data.scripts.util.Moci_TextLoader;
+import org.moci.mechlib.api.CombatQuery;
 
 /**
  * Moci_LandingSequence - 智能着陆序列管理器
@@ -246,9 +247,6 @@ public class Moci_LandingSequence extends BaseHullMod {
         if (!Moci_RefitPolicy.canStartRefit(ship)) return null;
         ShipAPI carrier = null;
         float score = Float.MAX_VALUE;
-        int allyCount = 0;
-        int availableCarrierCount = 0;
-        int distanceRejectedCount = 0;
         Map<String, Integer> rejectReasons = new HashMap<String, Integer>();
         
         // 检查是否因为弹药不足而需要着陆
@@ -265,37 +263,45 @@ public class Moci_LandingSequence extends BaseHullMod {
             "，最大搜索距离: " + searchDistanceText
         );
         
-        // 遍历所有友军舰船
-		float maximumDistanceSq = maxSearchDistance * maxSearchDistance;
-		for (ShipAPI s : Global.getCombatEngine().getShips()) {
-			if (s == ship || s.getOwner() != ship.getOwner() || s.isHulk() || s.isShuttlePod()) continue;
-            allyCount++;
-            String rejectReason = getCarrierLandingBlockReason(s);
-            if (rejectReason != null) {
-                incrementReasonCount(rejectReasons, rejectReason);
-                continue;
-            }
+        class Search {
+            ShipAPI selected;
+            float selectedScore = Float.MAX_VALUE;
 
-			float distanceSq = Misc.getDistanceSq(s.getLocation(), ship.getLocation());
-			if (isAmmoRefit && distanceSq > maximumDistanceSq) {
-				distanceRejectedCount++;
-				incrementReasonCount(rejectReasons, "distance_limit");
-				continue;
-			}
-            float currDist = (float) Math.sqrt(distanceSq);
-            
-            availableCarrierCount++;
-            float candidateScore = currDist;
-            if (preferredCarrierId != null && preferredCarrierId.equals(s.getId())) {
-                candidateScore -= 1500f;
-            }
-
-            if(candidateScore < score){
-                // 找到更近的可用航母
-                carrier = s;
-                score = candidateScore;
+            void accept(ShipAPI candidate) {
+                String rejectReason = getCarrierLandingBlockReason(candidate);
+                if (rejectReason != null) {
+                    incrementReasonCount(rejectReasons, rejectReason);
+                    return;
+                }
+                float distanceSq = Misc.getDistanceSq(candidate.getLocation(), ship.getLocation());
+                float currDist = (float) Math.sqrt(distanceSq);
+                float candidateScore = currDist;
+                if (preferredCarrierId != null && preferredCarrierId.equals(candidate.getId())) {
+                    candidateScore -= 1500f;
+                }
+                if (candidateScore < selectedScore) {
+                    selected = candidate;
+                    selectedScore = candidateScore;
+                }
             }
         }
+        Search search = new Search();
+        var filter = (org.moci.mechlib.api.AuraFilter) (source, candidate) ->
+                candidate.getOwner() == ship.getOwner() && !candidate.isHulk() && !candidate.isShuttlePod();
+        if (isAmmoRefit) {
+            CombatQuery.forEachNearby(ship, maxSearchDistance, filter, candidate -> {
+                float distanceSq = Misc.getDistanceSq(candidate.getLocation(), ship.getLocation());
+                if (distanceSq > maxSearchDistance * maxSearchDistance) {
+                    incrementReasonCount(rejectReasons, "distance_limit");
+                    return;
+                }
+                search.accept(candidate);
+            });
+        } else {
+            CombatQuery.forEachShip(ship, filter, search::accept);
+        }
+        carrier = search.selected;
+        score = search.selectedScore;
 
         String summary = carrier != null
                 ? "搜:中 母=" + carrier.getName()
@@ -523,14 +529,13 @@ public class Moci_LandingSequence extends BaseHullMod {
             return false;
         }
         float range = Moci_RefitPolicy.STANDALONE_AMMO_REFIT_CARRIER_RANGE;
-		for (ShipAPI ally : Global.getCombatEngine().getShips()) {
-			if (ally == ship || ally.getOwner() != ship.getOwner() || ally.isHulk() || ally.isShuttlePod()) continue;
-            if (Misc.getDistance(ally.getLocation(), ship.getLocation()) <= range
-                    && isSuitableCarrierToLand(ally)) {
-                return true;
-            }
-        }
-        return false;
+        boolean[] found = {false};
+        CombatQuery.forEachNearby(ship, range,
+                (source, ally) -> ally.getOwner() == ship.getOwner() && !ally.isHulk() && !ally.isShuttlePod(),
+                ally -> {
+                    if (isSuitableCarrierToLand(ally)) found[0] = true;
+                });
+        return found[0];
     }
 
     /**

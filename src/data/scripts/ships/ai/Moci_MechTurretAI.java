@@ -32,6 +32,7 @@ import org.lazywizard.lazylib.VectorUtils;
 import org.lazywizard.lazylib.combat.AIUtils;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.util.vector.Vector2f;
+import org.moci.mechlib.api.CombatQuery;
 import org.moci.mechlib.api.CompositeUnitAPI;
 
 import java.util.HashMap;
@@ -42,6 +43,7 @@ import java.util.Set;
 public class Moci_MechTurretAI extends BasicShipAI {
     public static final String DOCK_TAG = "Moci_MechDock";
     private static final String TEXT_ID = "Moci_MechTurretAI";
+    private static final float HOST_QUERY_MARGIN = 5000f;
     public enum PlayerNavigationMode {
         TURRET,
         REFIT
@@ -306,25 +308,21 @@ public class Moci_MechTurretAI extends BasicShipAI {
             return null;
         }
 
-        ShipAPI best = null;
-        float bestDistanceSq = Float.MAX_VALUE;
-		for (ShipAPI ally : Global.getCombatEngine().getShips()) {
-			if (ally == null || ally == ship || ally.getOwner() != ship.getOwner()
-					|| ally.isHulk() || ally.isShuttlePod()) {
-                continue;
-            }
-			float distanceSq = Misc.getDistanceSq(ship.getLocation(), ally.getLocation());
-			float edgeRange = range + ship.getCollisionRadius() + ally.getCollisionRadius();
-			if (distanceSq > edgeRange * edgeRange
-					|| !canUseAsTurretHost(ship, ally)) {
-                continue;
-            }
-            if (best == null || distanceSq < bestDistanceSq) {
-                best = ally;
-                bestDistanceSq = distanceSq;
-            }
-        }
-        return best;
+        ShipAPI[] best = {null};
+        float[] bestDistanceSq = {Float.MAX_VALUE};
+        float broadRadius = range + ship.getCollisionRadius();
+        CombatQuery.forEachBroadPhase(ship, broadRadius, HOST_QUERY_MARGIN,
+                (source, ally) -> ally.getOwner() == ship.getOwner()
+                        && !ally.isHulk() && !ally.isShuttlePod(), ally -> {
+                    float distanceSq = Misc.getDistanceSq(ship.getLocation(), ally.getLocation());
+                    float edgeRange = range + ship.getCollisionRadius() + ally.getCollisionRadius();
+                    if (distanceSq > edgeRange * edgeRange || !canUseAsTurretHost(ship, ally)) return;
+                    if (best[0] == null || distanceSq < bestDistanceSq[0]) {
+                        best[0] = ally;
+                        bestDistanceSq[0] = distanceSq;
+                    }
+                });
+        return best[0];
     }
 
     private static ShipAPI findNearestDockableHost(ShipAPI ship) {
@@ -332,23 +330,19 @@ public class Moci_MechTurretAI extends BasicShipAI {
             return null;
         }
 
-        ShipAPI best = null;
-        float bestDistanceSq = Float.MAX_VALUE;
-		for (ShipAPI ally : Global.getCombatEngine().getShips()) {
-            if (ally == null || ally == ship) {
-                continue;
-            }
-			if (ally.getOwner() != ship.getOwner() || ally.isHulk() || ally.isShuttlePod()) continue;
-            if (!canUseAsTurretHost(ship, ally)) {
-                continue;
-            }
-            float distanceSq = Misc.getDistanceSq(ship.getLocation(), ally.getLocation());
-            if (best == null || distanceSq < bestDistanceSq) {
-                best = ally;
-                bestDistanceSq = distanceSq;
-            }
-        }
-        return best;
+        ShipAPI[] best = {null};
+        float[] bestDistanceSq = {Float.MAX_VALUE};
+        CombatQuery.forEachShip(ship,
+                (source, ally) -> ally.getOwner() == ship.getOwner()
+                        && !ally.isHulk() && !ally.isShuttlePod(), ally -> {
+                    if (!canUseAsTurretHost(ship, ally)) return;
+                    float distanceSq = Misc.getDistanceSq(ship.getLocation(), ally.getLocation());
+                    if (best[0] == null || distanceSq < bestDistanceSq[0]) {
+                        best[0] = ally;
+                        bestDistanceSq[0] = distanceSq;
+                    }
+                });
+        return best[0];
     }
 
     private static ShipAPI getEscortAssignedHost(ShipAPI ship) {

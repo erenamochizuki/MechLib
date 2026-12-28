@@ -62,7 +62,7 @@ Registration is identity-deduplicated and count is scoped to the current combat.
 
 ### One-shot ship queries
 
-For synchronous one-shot decisions that need the exact engine list order, stream `CombatEngineAPI.getShips()` and maintain the original eligibility and distance rules. Avoid repeatedly allocating `AIUtils.getAlliesOnMap()` or `CombatUtils.getShipsWithinRange()` results when an existing caller can select the same candidate in a single ordered pass. Use an interval/candidate cache only when the gameplay tolerates its discovery delay. Collision, interception and swept-hit queries must remain timely.
+Use `CombatQuery.forEachNearby` for center-distance queries and `CombatQuery.forEachBroadPhase` when the final rule includes the candidate collision radius or another dynamic edge condition. The query uses the combat ship grid, deduplicates identity references and leaves availability, berth, capacity and tie-breaking rules to the visitor. Use `CombatQuery.forEachShip` when the decision intentionally searches the whole battle. This avoids repeatedly allocating `AIUtils.getAlliesOnMap()` or `CombatUtils.getShipsWithinRange()` results while preserving synchronous selection. Collision, interception and swept-hit queries must remain timely.
 
 ## 战斗光环与在场集合
 
@@ -80,4 +80,4 @@ For synchronous one-shot decisions that need the exact engine list order, stream
 
 `CombatPresence` 用于整个战场、不按距离判断的身份登记，比如精神共振。每台符合条件的舰船在自己的战斗回调中登记，读取计数时会先清除死亡、离场或不再满足 predicate 的成员。它不遍历全场舰船列表，按对象身份去重，范围限制在当前战斗。游戏对象消失后的无效登记会被管理器清除。
 
-一次性选目标应在 `getShips()` 的稳定列表上流式处理，并保留原有资格、距离、平局与优先目标规则。若要优化 `AIUtils.getAlliesOnMap()` 或 `CombatUtils.getShipsWithinRange()`，可以避免分配中间列表。只有允许延迟新目标发现时才引入缓存或区间刷新。碰撞、拦截和扫掠命中等对反应时序敏感的查询不能随意降频。
+一次性选目标应使用 `CombatQuery.forEachNearby` 或 `CombatQuery.forEachBroadPhase`，并在访问器中保留原有资格、泊位、容量、距离、平局和优先目标规则。需要全战场搜索时使用 `CombatQuery.forEachShip`。这套入口直接使用舰船网格，不再为 `AIUtils.getAlliesOnMap()` 或 `CombatUtils.getShipsWithinRange()` 创建中间列表。碰撞、拦截和扫掠命中等对反应时序敏感的查询仍然保持即时检查，不能用有延迟的光环刷新替代。
