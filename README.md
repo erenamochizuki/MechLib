@@ -1,6 +1,12 @@
-# MechLib 1.3.4
+# MechLib 1.4.0
 
 MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
+
+## 1.4.0 更新
+
+- 增加可复用的 `AuraManager`、`AuraSpec` 和 `CombatPresence`。覆盖查询按来源缓存，重叠光环支持唯一、求和、封顶、取强和最近来源。队长机迁移到通用管理器。
+- NTD 共振从全舰队每帧识别改为战斗内按身份登记。返航母舰查询保持即时的泊位检查，同时避免生成临时友军列表。
+- Captain machine uses the public aura service. NTD resonance uses battle-local registered presence. Carrier selection streams the existing ship order while keeping berth and capacity checks live.
 
 ## 1.3.4 更新
 
@@ -26,8 +32,8 @@ MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、
 
 | 游戏版本 | 玩家主包 | 开发者可选示例 |
 |---|---|---|
-| 0.98a-RC8 | [MechLib-1.3.4-0.98a-RC8.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.4/MechLib-1.3.4-0.98a-RC8.zip) | [MechLibExample-1.3.4-0.98a-RC8.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.4/MechLibExample-1.3.4-0.98a-RC8.zip) |
-| 0.98.5a-RC10 | [MechLib-1.3.4-0.98.5a-RC10.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.4/MechLib-1.3.4-0.98.5a-RC10.zip) | [MechLibExample-1.3.4-0.98.5a-RC10.zip](https://github.com/erenamochizuki/MechLib/releases/download/v1.3.4/MechLibExample-1.3.4-0.98.5a-RC10.zip) |
+| 0.98a-RC8 | [MechLib 1.4.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.0/MechLib-1.4.0-0.98a-RC8.zip) | [MechLibExample 1.4.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.0/MechLibExample-1.4.0-0.98a-RC8.zip) |
+| 0.98.5a-RC10 | [MechLib 1.4.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.0/MechLib-1.4.0-0.98.5a-RC10.zip) | [MechLibExample 1.4.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.0/MechLibExample-1.4.0-0.98.5a-RC10.zip) |
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。

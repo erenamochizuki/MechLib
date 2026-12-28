@@ -240,7 +240,11 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
     private ShipAPI getRandomCarrier(ShipAPI ship) {
         String remembered = Moci_LandingSequence.getRememberedLandingCarrierId(ship);
         ShipAPI fallback = null;
-        for (ShipAPI candidate : CombatUtils.getShipsWithinRange(ship.getLocation(), 20000f)) {
+		for (ShipAPI candidate : Global.getCombatEngine().getShips()) {
+			// CombatUtils.getShipsWithinRange(location, r) includes candidate hull radius.
+			float radius = 20000f + candidate.getCollisionRadius();
+			if (candidate.isShuttlePod()
+					|| Misc.getDistanceSq(ship.getLocation(), candidate.getLocation()) > radius * radius) continue;
             if (!canLaunchFrom(ship, candidate)) continue;
             if (remembered == null || remembered.equals(candidate.getId())) return candidate;
             if (fallback == null) fallback = candidate;

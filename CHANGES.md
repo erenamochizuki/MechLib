@@ -1,5 +1,11 @@
 # MechLib 版本记录
 
+## MechLib 1.4.0 · Starsector 0.98a-RC8 / 0.98.5a-RC10
+
+- 增加战斗光环 API，支持共享候选查询、逐帧有效性复核、来源清理和多种重叠策略。
+- 队长机改用公开管理器。NTD 共振按活体身份登记，停止逐帧扫描全舰队。机动兵器附近母舰、返航母舰和起飞母舰改为按原列表次序流式选择。
+- Added public aura and battle-presence APIs. Captain overlap, NTD live count, nearest repair carrier and launch carrier selection use the shared behavior.
+
 ## MechLib 1.3.4 · Starsector 0.98a-RC8 / 0.98.5a-RC10
 
 - 队长机的友军光环按战斗统一管理。范围仍为 1500，多个来源不叠加。失去最后一个有效来源后，移除航速、加减速、转向加速度和最大转速的 30% 加成，保留其他改装的加成。

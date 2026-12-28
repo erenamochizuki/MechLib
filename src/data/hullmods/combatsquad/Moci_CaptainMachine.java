@@ -4,15 +4,9 @@ import java.awt.Color;
 import org.moci.mechlib.core.ContentRegistry;
 import org.moci.mechlib.core.HullIds;
 import java.util.HashMap;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
-import java.util.Set;
-import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
-import com.fs.starfarer.api.input.InputEventAPI;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.ArrayList;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
@@ -23,6 +17,8 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import org.moci.mechlib.api.AuraManager;
+import org.moci.mechlib.api.AuraSpec;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.util.Moci_TextLoader;
@@ -129,51 +125,22 @@ public class Moci_CaptainMachine extends BaseHullMod {
 		private boolean initialized;
 	}
 
-	/**
-	 * 获取舰船的基础船体ID（处理皮肤舰船）
-	 */
+	/** Same model identity and provider rules used by this source hull's existing support effect. */
 	private String getBaseHullId(ShipAPI ship) {
 		String baseHullId = HullIds.baseId(ship.getHullSpec());
-		
-		// 如果有baseHullId，优先使用baseHullId
-		if (baseHullId != null && !baseHullId.isEmpty()) {
-			return baseHullId;
-		}
-		
+		if (baseHullId != null && !baseHullId.isEmpty()) return baseHullId;
 		String hullId = HullIds.undamagedId(ship.getHullSpec());
-		// 处理_Hull后缀（队长机通常带这个后缀）
-		if (hullId.endsWith("_Hull")) {
-			return hullId.substring(0, hullId.length() - 5); // 移除"_Hull"
-		}
-		
-		// 处理其他常见的队长机后缀
-		if (hullId.endsWith("_leader")) {
-			return hullId.substring(0, hullId.length() - 7); // 移除"_leader"
-		}
-		
-		if (hullId.endsWith("_captain")) {
-			return hullId.substring(0, hullId.length() - 8); // 移除"_captain"
-		}
-		
+		if (hullId.endsWith("_Hull")) return hullId.substring(0, hullId.length() - 5);
+		if (hullId.endsWith("_leader")) return hullId.substring(0, hullId.length() - 7);
+		if (hullId.endsWith("_captain")) return hullId.substring(0, hullId.length() - 8);
 		return hullId;
 	}
 
-	/**
-	 * 检查两艘舰船是否为同级舰（包含特殊规则）
-	 */
 	private boolean isSameClass(ShipAPI ship1, ShipAPI ship2) {
-		if (ship1 == ship2) return false; // 不包括自己
-		
+		if (ship1 == ship2) return false;
 		String baseHull1 = getBaseHullId(ship1);
 		String baseHull2 = getBaseHullId(ship2);
-		
-		// 首先检查基础同级舰逻辑
-		if (baseHull1.equals(baseHull2)) {
-			return true;
-		}
-		
-		// 检查特殊同级舰规则 - ship1是否可以把ship2当作同级舰
-		return ContentRegistry.supports(baseHull1, baseHull2);
+		return baseHull1.equals(baseHull2) || ContentRegistry.supports(baseHull1, baseHull2);
 	}
 
 	public void applyCMEffect(ShipAPI ship, int supportingShips) {
@@ -215,10 +182,7 @@ public class Moci_CaptainMachine extends BaseHullMod {
 		}
 	}
 
-	/**
-	 * 为僚机应用队长机的光环效果
-	 * 僚机在队长机周围时获得机动性+30%、速度+30%的增益
-	 */
+	/** Legacy direct entry point retained for callers compiled against earlier MechLib releases. */
 	public void applyWingmanBonus(ShipAPI wingman, ShipAPI captain) {
 		boolean inRange = inRange(wingman, captain);
 		setWingmanBonus(wingman, inRange);
@@ -255,6 +219,42 @@ public class Moci_CaptainMachine extends BaseHullMod {
 	}
 
 	private static final String MANAGER_KEY = "mechlib.captain.aura";
+	private static CaptainMachineData data(ShipAPI ship) {
+		CombatEngineAPI engine = Global.getCombatEngine();
+		Object value = engine == null ? null : engine.getCustomData().get(CM_DATA_KEY + "_" + ship.getId());
+		return value instanceof CaptainMachineData captain ? captain : null;
+	}
+	private static final AuraSpec CAPTAIN_AURA = AuraSpec.builder(MANAGER_KEY)
+			// AuraSpec consumes unscaled combat seconds, matching the previous amount * 4 timer.
+			.range(EFFECT_RANGE).refreshInterval(0.225f, 0.275f).prefetch(300f)
+			.candidates((captain, other) -> {
+				CaptainMachineData d = data(captain);
+				return captain.getOwner() == other.getOwner()
+						&& d != null && d.effect != null && d.effect.isSameClass(captain, other);
+			})
+			.filter((captain, other) -> captain.getOwner() == other.getOwner())
+			.whileValid(captain -> { CaptainMachineData d = data(captain);
+				return d != null && d.effect != null && d.effect.enabledOn(captain); })
+			.onApply((target, source, value) -> setWingmanBonus(target, true))
+			.onExit(target -> setWingmanBonus(target, false))
+			.onSourceFrame((captain, count) -> {
+				CaptainMachineData d = data(captain);
+				if (d != null && (!d.initialized || d.supportingShips != count)) {
+					d.effect.applyCMEffect(captain, count);
+					d.supportingShips = count;
+					d.bonusMagnitude = Math.min((float) count / MAX_SUPPORTING_SHIPS, 1f);
+					d.initialized = true;
+				}
+				if (d != null && captain == Global.getCombatEngine().getPlayerShip()) showCaptainStatus(d);
+			})
+			.onRemove(captain -> {
+				CaptainMachineData d = data(captain);
+				if (d != null && d.initialized && d.supportingShips > 0)
+					d.effect.applyCMEffect(captain, 0);
+				Global.getCombatEngine().getCustomData().remove(CM_DATA_KEY + "_" + captain.getId());
+			})
+			.onPlayer(player -> showWingmanStatus())
+			.build();
 
 	private boolean enabledOn(ShipAPI ship) {
 		if (spec == null) return true;
@@ -269,99 +269,14 @@ public class Moci_CaptainMachine extends BaseHullMod {
 		if (amount <= 0f || !ship.isAlive()) return;
 		CombatEngineAPI engine = Global.getCombatEngine();
 		if (engine == null || engine.isPaused()) return;
-		AuraManager manager = (AuraManager) engine.getCustomData().get(MANAGER_KEY);
-		if (manager == null) {
-			manager = new AuraManager(engine);
-			engine.getCustomData().put(MANAGER_KEY, manager);
-			engine.addPlugin(manager);
+		String key = CM_DATA_KEY + "_" + ship.getId();
+		CaptainMachineData data = (CaptainMachineData) engine.getCustomData().get(key);
+		if (data == null) {
+			data = new CaptainMachineData();
+			engine.getCustomData().put(key, data);
 		}
-		manager.register(ship, this);
-	}
-
-	// 每场战斗共用一个管理器。队长死亡或直接离场后，清理不依赖它的船插再收到回调。
-	private static final class AuraManager extends BaseEveryFrameCombatPlugin {
-		private final CombatEngineAPI engine;
-		private final Map<ShipAPI, CaptainMachineData> captains = new IdentityHashMap<>();
-		private Set<ShipAPI> active = Collections.newSetFromMap(new IdentityHashMap<>());
-		private Set<ShipAPI> covered = Collections.newSetFromMap(new IdentityHashMap<>());
-
-		AuraManager(CombatEngineAPI engine) {
-			this.engine = engine;
-		}
-
-		void register(ShipAPI ship, Moci_CaptainMachine effect) {
-			if (captains.containsKey(ship)) return;
-			CaptainMachineData data = new CaptainMachineData();
-			data.effect = effect;
-			captains.put(ship, data);
-			engine.getCustomData().put(CM_DATA_KEY + "_" + ship.getId(), data);
-		}
-
-		private boolean present(ShipAPI ship) {
-			return ship.isAlive() && !ship.isHulk() && engine.isEntityInPlay(ship);
-		}
-
-		private void refresh(ShipAPI captain, CaptainMachineData data) {
-			// 用原有的查询余量预取即将进入范围的同型或指定支援舰。实际生效仍严格小于 1500。
-			data.candidates.clear();
-			float width = 2f * (EFFECT_RANGE + captain.getCollisionRadius() + 300f);
-			Iterator<Object> it = engine.getShipGrid().getCheckIterator(captain.getLocation(), width, width);
-			while (it.hasNext()) {
-				if (it.next() instanceof ShipAPI other && other.getOwner() == captain.getOwner()
-						&& other.isAlive() && data.effect.isSameClass(captain, other)) {
-					data.candidates.add(other);
-				}
-			}
-		}
-
-		@Override
-		public void advance(float amount, List<InputEventAPI> events) {
-			if (amount <= 0f || engine.isPaused()) return;
-			ShipAPI player = engine.getPlayerShip();
-			Iterator<ShipAPI> it = captains.keySet().iterator();
-			while (it.hasNext()) {
-				ShipAPI captain = it.next();
-				CaptainMachineData data = captains.get(captain);
-				if (!present(captain) || !data.effect.enabledOn(captain)) {
-					if (data.supportingShips > 0) data.effect.applyCMEffect(captain, 0);
-					engine.getCustomData().remove(CM_DATA_KEY + "_" + captain.getId(), data);
-					it.remove();
-					continue;
-				}
-
-				data.interval.advance(amount * 4f);
-				if (!data.initialized || data.interval.intervalElapsed()) refresh(captain, data);
-				int count = 0;
-				for (int i = 0; i < data.candidates.size(); i++) {
-					ShipAPI other = data.candidates.get(i);
-					if (other.getOwner() == captain.getOwner() && present(other) && inRange(other, captain)) {
-						if (covered.add(other) && !active.contains(other)) {
-							data.effect.applyWingmanBonus(other, captain);
-						}
-						count++;
-					}
-				}
-				// 队长自身的协同按各自支援数计算，只有僚机的机动加成在全场取并集。
-				if (!data.initialized || data.supportingShips != count) {
-					data.effect.applyCMEffect(captain, count);
-					data.supportingShips = count;
-					data.bonusMagnitude = Math.min((float) count / MAX_SUPPORTING_SHIPS, 1f);
-					data.initialized = true;
-				}
-				if (captain == player) showCaptainStatus(data);
-			}
-
-			for (ShipAPI ship : active) if (!covered.contains(ship)) setWingmanBonus(ship, false);
-			if (covered.contains(player) && active.contains(player)) showWingmanStatus();
-			Set<ShipAPI> old = active;
-			active = covered;
-			covered = old;
-			covered.clear();
-			if (captains.isEmpty()) {
-				engine.getCustomData().remove(MANAGER_KEY, this);
-				engine.removePlugin(this);
-			}
-		}
+		data.effect = this;
+		AuraManager.register(ship, CAPTAIN_AURA);
 	}
 
 	private static void showCaptainStatus(CaptainMachineData data) {
