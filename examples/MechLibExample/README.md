@@ -1,8 +1,8 @@
-# MechLib 1.4.1 简易接入示例
+# MechLib 1.4.2 简易接入示例
 
 在 [registration.json](data/config/example/registration.json) 中，`squadAllowedHullSizes` 和 `fighterCollisionAllowedHullSizes` 分别配置自定义僚机与机动兵器战机碰撞的舰级。示例显式使用默认值 `["FRIGATE"]`。若要增加驱逐舰，可将对应列表改为 `["FRIGATE", "DESTROYER"]`。
 
-本包演示联队授权和双僚机。RX-78-2 机甲试验场已包含在 MechLib 主包内，单独试驾无需安装本示例。
+本包演示联队授权和双僚机。主包的 `docs/AuraExample.java` 另附可直接编译的船插示例，演示范围光环、全场名单和即时查询。RX-78-2 机甲试验场已包含在 MechLib 主包内，单独试驾无需安装本示例。
 
 本示例的接入模板采用 PolyForm Noncommercial License 1.0.0 + NO CLAUDE Exclusion（保留非商业限制，并叠加 NO CLAUDE 排除与 TDM 退出条款）。分发模板时请同时保留完整的 `LICENSE` 和 `NOTICE.md`。源码仓库的许可及署名在 MechLib 根目录，示例发布包的对应文件在本说明旁。
 
