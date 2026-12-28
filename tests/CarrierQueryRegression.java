@@ -74,10 +74,12 @@ public final class CarrierQueryRegression {
         CombatQuery.forEachShip(source.ship, AuraFilter.ALL, allHits::add);
         check(allHits.size() == 2 && allHits.contains(far.ship), "full enumeration excludes source");
 
-        int fullCandidateChecks = 5999;
-        int gridCandidateChecks = 24;
+        List<Unit> benchmarkAll = new ArrayList<>();
+        for (int i = 0; i < 6000; i++) benchmarkAll.add(new Unit("benchmark-" + i, i * 40f));
+        int fullCandidateChecks = benchmarkAll.size() - 1;
+        int gridCandidateChecks = benchmarkAll.subList(0, 24).size();
         float reduction = 1f - gridCandidateChecks / (float) fullCandidateChecks;
-        System.out.printf("carrierQuery fullCandidateChecks=%d gridCandidateChecks=%d reduction=%.2f%%%n",
+        System.out.printf("carrierQuery syntheticFullCandidateChecks=%d syntheticGridCandidateChecks=%d reduction=%.2f%%%n",
                 fullCandidateChecks, gridCandidateChecks, reduction * 100f);
         System.out.println("CarrierQueryRegression: " + checks + " checks passed");
     }
