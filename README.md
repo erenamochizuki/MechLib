@@ -1,13 +1,11 @@
-# MechLib 1.4.1
+# MechLib 1.4.2
 
 MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
 
-## 1.4.1 更新
+## 1.4.2 更新
 
-- 增加可复用的 `AuraManager`、`AuraSpec` 和 `CombatPresence`。覆盖查询按来源缓存，重叠光环支持唯一、求和、封顶、取强和最近来源。队长机迁移到通用管理器。
-- NTD 共振从全舰队每帧识别改为战斗内按身份登记。返航母舰查询保持即时的泊位检查，同时避免生成临时友军列表。
-- 增加 `CombatQuery`，让返航整备、起飞母舰和炮塔停靠使用舰船网格执行一次性候选查询，同时保留实时泊位、容量和距离判定。
-- Captain machine uses the public aura service. NTD resonance uses battle-local registered presence. Carrier selection uses the shared grid-backed query while keeping berth, capacity and distance checks live.
+- [AuraManager](docs/Aura.md) 提供三种用法。队长机持续维护友军覆盖，NTD 通过战斗名单识别 RX-0 主体，返航、起飞和炮塔停靠在作出决定时查询母舰。主包附带[完整的船插源码示例](docs/AuraExample.java)。
+- 旧版战斗身份和查询类已删除。使用它们的 Mod 须[迁移并重新编译](docs/接入指南.md#兼容边界)。请使用 Moci Beta5.5 和配套前置。
 
 ## 1.3.4 更新
 
@@ -33,8 +31,8 @@ MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、
 
 | 游戏版本 | 玩家主包 | 开发者可选示例 |
 |---|---|---|
-| 0.98a-RC8 | [MechLib 1.4.1](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.1/MechLib-1.4.1-0.98a-RC8.zip) | [MechLibExample 1.4.1](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.1/MechLibExample-1.4.1-0.98a-RC8.zip) |
-| 0.98.5a-RC10 | [MechLib 1.4.1](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.1/MechLib-1.4.1-0.98.5a-RC10.zip) | [MechLibExample 1.4.1](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.1/MechLibExample-1.4.1-0.98.5a-RC10.zip) |
+| 0.98a-RC8 | [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLib-1.4.2-0.98a-RC8.zip) | [MechLibExample 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLibExample-1.4.2-0.98a-RC8.zip) |
+| 0.98.5a-RC10 | [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLib-1.4.2-0.98.5a-RC10.zip) | [MechLibExample 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLibExample-1.4.2-0.98.5a-RC10.zip) |
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。

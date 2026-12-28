@@ -32,7 +32,7 @@ import org.lazywizard.lazylib.VectorUtils;
 import org.lazywizard.lazylib.combat.AIUtils;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.util.vector.Vector2f;
-import org.moci.mechlib.api.CombatQuery;
+import org.moci.mechlib.api.AuraManager;
 import org.moci.mechlib.api.CompositeUnitAPI;
 
 import java.util.HashMap;
@@ -311,7 +311,7 @@ public class Moci_MechTurretAI extends BasicShipAI {
         ShipAPI[] best = {null};
         float[] bestDistanceSq = {Float.MAX_VALUE};
         float broadRadius = range + ship.getCollisionRadius();
-        CombatQuery.forEachBroadPhase(ship, broadRadius, HOST_QUERY_MARGIN,
+        AuraManager.forEachBroadPhase(ship, broadRadius, HOST_QUERY_MARGIN,
                 (source, ally) -> ally.getOwner() == ship.getOwner()
                         && !ally.isHulk() && !ally.isShuttlePod(), ally -> {
                     float distanceSq = Misc.getDistanceSq(ship.getLocation(), ally.getLocation());
@@ -332,7 +332,7 @@ public class Moci_MechTurretAI extends BasicShipAI {
 
         ShipAPI[] best = {null};
         float[] bestDistanceSq = {Float.MAX_VALUE};
-        CombatQuery.forEachShip(ship,
+        AuraManager.forEachShip(ship,
                 (source, ally) -> ally.getOwner() == ship.getOwner()
                         && !ally.isHulk() && !ally.isShuttlePod(), ally -> {
                     if (!canUseAsTurretHost(ship, ally)) return;

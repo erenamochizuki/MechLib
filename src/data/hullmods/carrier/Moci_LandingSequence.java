@@ -22,7 +22,7 @@ import data.scripts.combat.Moci_NavigationIndicator;
 import data.shipsystems.scripts.travel.Moci_MSLaunchTravelDrive;
 import data.scripts.ships.ai.Moci_MechTurretAI;
 import data.scripts.util.Moci_TextLoader;
-import org.moci.mechlib.api.CombatQuery;
+import org.moci.mechlib.api.AuraManager;
 
 /**
  * Moci_LandingSequence - 智能着陆序列管理器
@@ -289,7 +289,7 @@ public class Moci_LandingSequence extends BaseHullMod {
         var filter = (org.moci.mechlib.api.AuraFilter) (source, candidate) ->
                 candidate.getOwner() == ship.getOwner() && !candidate.isHulk() && !candidate.isShuttlePod();
         if (isAmmoRefit) {
-            CombatQuery.forEachNearby(ship, maxSearchDistance, filter, candidate -> {
+            AuraManager.forEachNearby(ship, maxSearchDistance, filter, candidate -> {
                 float distanceSq = Misc.getDistanceSq(candidate.getLocation(), ship.getLocation());
                 if (distanceSq > maxSearchDistance * maxSearchDistance) {
                     incrementReasonCount(rejectReasons, "distance_limit");
@@ -298,7 +298,7 @@ public class Moci_LandingSequence extends BaseHullMod {
                 search.accept(candidate);
             });
         } else {
-            CombatQuery.forEachShip(ship, filter, search::accept);
+            AuraManager.forEachShip(ship, filter, search::accept);
         }
         carrier = search.selected;
         score = search.selectedScore;
@@ -530,7 +530,7 @@ public class Moci_LandingSequence extends BaseHullMod {
         }
         float range = Moci_RefitPolicy.STANDALONE_AMMO_REFIT_CARRIER_RANGE;
         boolean[] found = {false};
-        CombatQuery.forEachNearby(ship, range,
+        AuraManager.forEachNearby(ship, range,
                 (source, ally) -> ally.getOwner() == ship.getOwner() && !ally.isHulk() && !ally.isShuttlePod(),
                 ally -> {
                     if (isSuitableCarrierToLand(ally)) found[0] = true;

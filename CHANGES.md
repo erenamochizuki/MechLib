@@ -1,5 +1,12 @@
 # MechLib 版本记录
 
+## MechLib 1.4.2 · Starsector 0.98a-RC8 / 0.98.5a-RC10
+
+- 队长机持续覆盖、全场身份登记和母舰即时查询统一由 `AuraManager` 提供。光环与即时查询共用网格遍历和身份去重。即时查询仍在调用时检查泊位、容量和距离。
+- `AuraManager.members` 返回按登记顺序排列的只读快照。Moci 用同一份 RX-0 名单维护共振和增强机体，成员替换时即使总数没变也会更新。
+- **不兼容调整**。删除 `CombatPresence`、`CombatQuery`。调用这些类的船包须按[接入指南](docs/接入指南.md#兼容边界)迁移并重新编译。附[可编译的船插示例](docs/AuraExample.java)。
+- Breaking change for consumers of the former presence and query classes. Rebuild against `AuraManager` using the [examples and migration notes](docs/Aura.md).
+
 ## MechLib 1.4.1 · Starsector 0.98a-RC8 / 0.98.5a-RC10
 
 - 新增 `CombatQuery` 公共查询入口，使用舰船网格处理一次性附近舰船选择，并保留访问器中的实时泊位、容量、距离和优先级判断。

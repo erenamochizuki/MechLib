@@ -78,7 +78,7 @@ public final class AuraSpec {
     public boolean matches(ShipAPI source, ShipAPI target) {
         if (source == null || target == null || source == target) return false;
         float radius = positive(range.get(source), "range");
-        return inRange(AuraManager.distanceSquared(source, target), radius * radius)
+        return inRange(ShipTraversal.distanceSquared(source, target), radius * radius)
                 && valid.test(source) && candidates.accepts(source, target) && filter.accepts(source, target);
     }
 

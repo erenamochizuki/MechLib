@@ -6,10 +6,13 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import java.util.*;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Register from the combat thread. One plugin per battle, one grid query per refreshing source.
- * No static combat references. Changes requested inside callbacks take effect on the next tick.
+ * Spatial registrations in callbacks take effect next tick. Membership and queries are synchronous.
+ * Reuse each definition across ships. Static definitions must never capture combat objects.
  */
 public final class AuraManager {
     private static final String KEY = "org.moci.mechlib.auras";
@@ -21,13 +24,7 @@ public final class AuraManager {
         Objects.requireNonNull(spec);
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || engine.isCombatOver()) return;
-        Runtime runtime = get(engine);
-        if (runtime == null) {
-            runtime = new Runtime(engine);
-            engine.getCustomData().put(KEY, runtime);
-            engine.addPlugin(runtime);
-        }
-        runtime.set(source, spec, true);
+        getOrCreate(engine).set(source, spec, true);
     }
 
     /** Retire only this source's contribution. Coverage is reconciled on the next unpaused tick. */
@@ -43,56 +40,93 @@ public final class AuraManager {
         return group != null && group.spec == spec && group.targets.containsKey(target);
     }
 
-    /** Counts identity-distinct, explicitly registered global participants without a radius query. */
-    static void registerPresence(CombatPresence spec, ShipAPI member) {
+    /** Immutable definition for an explicitly registered, battle-wide group. */
+    public static final class Presence {
+        private final String id;
+        private final Predicate<ShipAPI> admit, whileValid;
+
+        private Presence(String id, Predicate<ShipAPI> admit, Predicate<ShipAPI> whileValid) {
+            if (id == null || id.isBlank()) throw new IllegalArgumentException("Missing presence id");
+            this.id = id;
+            this.admit = Objects.requireNonNull(admit);
+            this.whileValid = Objects.requireNonNull(whileValid);
+        }
+    }
+
+    /** Test eligibility on entry and while the ship remains registered. */
+    public static Presence presence(String id, Predicate<ShipAPI> whileValid) {
+        return presence(id, ship -> true, whileValid);
+    }
+
+    /** Separate a stable admission test from the cheap checks needed on every read and frame. */
+    public static Presence presence(String id, Predicate<ShipAPI> admit, Predicate<ShipAPI> whileValid) {
+        return new Presence(id, admit, whileValid);
+    }
+
+    /** A ship can report itself every frame. Duplicate registrations skip the admission test. */
+    public static void register(ShipAPI ship, Presence spec) {
+        Objects.requireNonNull(ship);
+        Objects.requireNonNull(spec);
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || engine.isCombatOver()) return;
-        Runtime runtime = getOrCreate(engine);
-        runtime.presence(spec).add(member);
-        runtime.retireIfIdle();
-    }
-
-    static int presenceCount(CombatEngineAPI engine, CombatPresence spec) {
         Runtime runtime = get(engine);
-        if (runtime == null) return 0;
-        Population population = runtime.populations.get(spec.id());
-        if (population == null) return 0;
-        if (population.spec != spec)
-            throw new IllegalArgumentException("Conflicting presence definitions: " + spec.id());
-        population.prune(runtime.engine);
-        return population.members.size();
+        Population group = runtime == null ? null : runtime.population(spec);
+        if (group != null && group.index.contains(ship)) return;
+        if (!live(engine, ship) || !spec.admit.test(ship) || !spec.whileValid.test(ship)) return;
+        if (group == null) {
+            group = new Population(spec);
+            getOrCreate(engine).populations.put(spec.id, group);
+        }
+        group.add(ship);
     }
 
-    static boolean hasPresence(CombatPresence spec, ShipAPI member) {
-        Runtime runtime = get(Global.getCombatEngine());
-        Population population = runtime == null ? null : runtime.populations.get(spec.id());
-        if (population == null) return false;
-        if (population.spec != spec)
-            throw new IllegalArgumentException("Conflicting presence definitions: " + spec.id());
-        return population.members.contains(member);
-    }
-
-    static void unregisterPresence(CombatPresence spec, ShipAPI member) {
+    public static void unregister(ShipAPI ship, Presence spec) {
         Runtime runtime = get(Global.getCombatEngine());
         if (runtime == null) return;
-        Population population = runtime.populations.get(spec.id());
-        if (population == null) return;
-        if (population.spec != spec)
-            throw new IllegalArgumentException("Conflicting presence definitions: " + spec.id());
-        population.remove(member);
-        runtime.retireIfIdle();
+        Population group = runtime.population(spec);
+        if (group != null) {
+            group.remove(ship);
+            runtime.retireIfEmpty(group);
+        }
     }
 
-    static int presenceCount(CombatPresence spec) {
-        Runtime runtime = get(Global.getCombatEngine());
-        if (runtime == null) return 0;
-        Population population = runtime.populations.get(spec.id());
-        if (population == null) return 0;
-        if (population.spec != spec)
-            throw new IllegalArgumentException("Conflicting presence definitions: " + spec.id());
-        population.prune(runtime.engine);
-        runtime.retireIfIdle();
-        return population.members.size();
+    public static List<ShipAPI> members(Presence spec) {
+        return members(Global.getCombatEngine(), spec);
+    }
+
+    /**
+     * Immutable snapshot in registration order. Compare by reference to detect membership changes,
+     * including same-count replacements. Ships themselves remain live engine objects.
+     * No engine-wide scan, spatial query or plugin installation.
+     */
+    public static List<ShipAPI> members(CombatEngineAPI engine, Presence spec) {
+        Runtime runtime = get(engine);
+        if (runtime == null || engine.isCombatOver()) return List.of();
+        Population group = runtime.population(spec);
+        if (group == null) return List.of();
+        group.prune(engine);
+        runtime.retireIfEmpty(group);
+        return group.snapshot();
+    }
+
+    /** Immediate inclusive center-distance query, independent of aura refresh intervals. */
+    public static void forEachNearby(ShipAPI source, float range, AuraFilter filter, Consumer<ShipAPI> visitor) {
+        ShipTraversal.forEachNearby(source, range, filter, visitor);
+    }
+
+    /** Grid candidates only. The caller decides exact edge distances and current eligibility. */
+    public static void forEachBroadPhase(ShipAPI source, float radius, AuraFilter filter, Consumer<ShipAPI> visitor) {
+        forEachBroadPhase(source, radius, 0f, filter, visitor);
+    }
+
+    public static void forEachBroadPhase(ShipAPI source, float radius, float margin,
+                                         AuraFilter filter, Consumer<ShipAPI> visitor) {
+        ShipTraversal.forEachBroadPhase(source, radius, margin, filter, visitor);
+    }
+
+    /** Synchronously visit all other ships, with identity deduplication and no distance limit. */
+    public static void forEachShip(ShipAPI source, AuraFilter filter, Consumer<ShipAPI> visitor) {
+        ShipTraversal.forEachShip(source, filter, visitor);
     }
 
     private static Runtime getOrCreate(CombatEngineAPI engine) {
@@ -107,13 +141,6 @@ public final class AuraManager {
 
     private static Runtime get(CombatEngineAPI engine) {
         return engine == null ? null : (Runtime) engine.getCustomData().get(KEY);
-    }
-
-    static float distanceSquared(ShipAPI a, ShipAPI b) {
-        var p = a.getLocation();
-        var q = b.getLocation();
-        float x = p.x - q.x, y = p.y - q.y;
-        return x * x + y * y;
     }
 
     private static boolean live(CombatEngineAPI engine, ShipAPI ship) {
@@ -133,15 +160,11 @@ public final class AuraManager {
 
         Runtime(CombatEngineAPI engine) { this.engine = engine; }
 
-        Population presence(CombatPresence spec) {
-            Population population = populations.get(spec.id());
-            if (population != null && population.spec != spec)
-                throw new IllegalArgumentException("Conflicting presence definitions: " + spec.id());
-            if (population == null) {
-                population = new Population(spec);
-                populations.put(spec.id(), population);
-            }
-            return population;
+        Population population(Presence spec) {
+            Population group = populations.get(spec.id);
+            if (group != null && group.spec != spec)
+                throw new IllegalArgumentException("Conflicting presence definitions: " + spec.id);
+            return group;
         }
 
         void set(ShipAPI source, AuraSpec spec, boolean add) {
@@ -178,12 +201,16 @@ public final class AuraManager {
             group.sources++;
         }
 
+        void retireIfEmpty(Population group) {
+            // A validity predicate can read another group. The frame iterator owns removals then.
+            if (advancing || !group.ships.isEmpty()) return;
+            populations.remove(group.spec.id);
+            retireIfIdle();
+        }
+
         void retireIfIdle() {
-            if (advancing || !sources.isEmpty() || !groups.isEmpty()) return;
-            for (Population population : populations.values()) if (!population.members.isEmpty()) return;
-            populations.clear();
-            if (engine.getCustomData().get(KEY) == this) engine.getCustomData().remove(KEY);
-            engine.removePlugin(this);
+            if (!advancing && sources.isEmpty() && populations.isEmpty()
+                    && engine.getCustomData().remove(KEY, this)) engine.removePlugin(this);
         }
 
         @Override public void advance(float amount, List<InputEventAPI> events) {
@@ -207,40 +234,62 @@ public final class AuraManager {
                     group.resolve(player);
                     if (group.sources == 0) it.remove();
                 }
-                for (Iterator<Population> it = populations.values().iterator(); it.hasNext();) {
-                    Population population = it.next();
-                    population.prune(engine);
-                    if (population.members.isEmpty()) it.remove();
+                if (end) {
+                    populations.clear();
+                } else {
+                    for (Iterator<Population> it = populations.values().iterator(); it.hasNext();) {
+                        Population population = it.next();
+                        population.prune(engine);
+                        if (population.ships.isEmpty()) it.remove();
+                    }
                 }
             } finally {
                 advancing = false;
             }
             if (!end) for (int i = 0; i < pending.size(); i++) pending.get(i).run();
             pending.clear();
-            if (sources.isEmpty() && populations.isEmpty()) {
-                engine.getCustomData().remove(KEY, this);
-                engine.removePlugin(this);
-            }
+            retireIfIdle();
         }
     }
 
     private static final class Population {
-        final CombatPresence spec;
-        final Set<ShipAPI> members = Collections.newSetFromMap(new IdentityHashMap<>());
-        Population(CombatPresence spec) { this.spec = spec; }
+        final Presence spec;
+        final Set<ShipAPI> index = Collections.newSetFromMap(new IdentityHashMap<>());
+        final List<ShipAPI> ships = new ArrayList<>();
+        private List<ShipAPI> snapshot;
+
+        Population(Presence spec) { this.spec = spec; }
+
         void add(ShipAPI ship) {
-            if (!members.contains(ship) && spec.eligible().test(ship)) members.add(ship);
+            index.add(ship);
+            ships.add(ship);
+            snapshot = null;
         }
-        void remove(ShipAPI ship) { members.remove(ship); }
+
+        void remove(ShipAPI ship) {
+            if (!index.remove(ship)) return;
+            ships.removeIf(candidate -> candidate == ship);
+            snapshot = null;
+        }
+
         void prune(CombatEngineAPI engine) {
-            for (Iterator<ShipAPI> iterator = members.iterator(); iterator.hasNext();) {
-                ShipAPI ship = iterator.next();
-                if (!live(engine, ship) || !spec.eligible().test(ship)) iterator.remove();
+            for (int i = ships.size() - 1; i >= 0; i--) {
+                ShipAPI ship = ships.get(i);
+                if (live(engine, ship) && spec.whileValid.test(ship)) continue;
+                index.remove(ship);
+                ships.remove(i);
+                snapshot = null;
             }
+        }
+
+        List<ShipAPI> snapshot() {
+            if (ships.isEmpty()) return List.of();
+            if (snapshot == null) snapshot = Collections.unmodifiableList(new ArrayList<>(ships));
+            return snapshot;
         }
     }
 
-    private static final class Emitter {
+    private static final class Emitter implements Consumer<ShipAPI> {
         final ShipAPI ship;
         final List<Field> fields = new ArrayList<>();
         final List<Field> due = new ArrayList<>();
@@ -273,7 +322,7 @@ public final class AuraManager {
                 i++;
             }
             if (fields.isEmpty()) return;
-            if (!due.isEmpty()) refresh(runtime, required, due);
+            if (!due.isEmpty()) ShipTraversal.scan(runtime.engine, ship, required, runtime.seen, this);
             for (int i = 0; i < fields.size(); i++) fields.get(i).collect(runtime.engine, ship);
         }
 
@@ -283,19 +332,11 @@ public final class AuraManager {
                     : spec.minInterval;
         }
 
-        private void refresh(Runtime runtime, float required, List<Field> due) {
-            float width = 2f * (required + ship.getCollisionRadius());
-            var grid = runtime.engine.getShipGrid();
-            Iterator<?> nearby = grid == null ? runtime.engine.getShips().iterator()
-                    : grid.getCheckIterator(ship.getLocation(), width, width);
-            while (nearby.hasNext()) {
-                if (!(nearby.next() instanceof ShipAPI target) || target == ship || !runtime.seen.add(target)) continue;
-                for (int i = 0; i < due.size(); i++) {
-                    Field field = due.get(i);
-                    if (field.group.spec.candidates.accepts(ship, target)) field.candidates.add(target);
-                }
+        @Override public void accept(ShipAPI target) {
+            for (int i = 0; i < due.size(); i++) {
+                Field field = due.get(i);
+                if (field.group.spec.candidates.accepts(ship, target)) field.candidates.add(target);
             }
-            runtime.seen.clear();
         }
     }
 
@@ -314,7 +355,7 @@ public final class AuraManager {
             int count = 0;
             for (int i = 0; i < candidates.size(); i++) {
                 ShipAPI target = candidates.get(i);
-                float d2 = distanceSquared(ship, target);
+                float d2 = ShipTraversal.distanceSquared(ship, target);
                 if (!spec.inRange(d2, rangeSquared) || !live(engine, target) || !spec.filter.accepts(ship, target)) continue;
                 group.accept(target, ship, value, d2);
                 count++;

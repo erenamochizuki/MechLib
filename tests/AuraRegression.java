@@ -13,6 +13,11 @@ public final class AuraRegression {
     static void eq(Object expected,Object actual,String label){check(Objects.equals(expected,actual),label+" expected "+expected+" got "+actual);}
     static <T>T proxy(Class<T> type,BiFunction<String,Object[],Object> fn){
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},(o,m,a)->{
+            // Give ships with matching IDs value equality to expose accidental use of equals for membership.
+            if (o instanceof ShipAPI ship) {
+                if (m.getName().equals("hashCode")) return ship.getId().hashCode();
+                if (m.getName().equals("equals")) return a[0] instanceof ShipAPI other && ship.getId().equals(other.getId());
+            }
             if(m.getName().equals("hashCode"))return System.identityHashCode(o);
             if(m.getName().equals("equals"))return o==a[0];
             Object r=fn.apply(m.getName(),a==null?new Object[0]:a);
@@ -32,15 +37,18 @@ public final class AuraRegression {
         }
     }
     static final class World {
+        final CombatEngineAPI engine;
         final List<ShipAPI> ships=new ArrayList<>();final Map<String,Object> data=new HashMap<>();
-        final List<EveryFrameCombatPlugin> plugins=new ArrayList<>();int scans;boolean paused,ended;ShipAPI player;
+        final List<EveryFrameCombatPlugin> plugins=new ArrayList<>();int scans,fullScans;boolean paused,ended;ShipAPI player;
         World(Unit... units){for(Unit u:units)ships.add(u.api);
             CollisionGridAPI grid=proxy(CollisionGridAPI.class,(m,a)->{if(!m.equals("getCheckIterator"))throw new AssertionError(m);scans++;return ships.iterator();});
-            Global.setCombatEngine(proxy(CombatEngineAPI.class,(m,a)->switch(m){
-                case "getShips"->ships;case "getShipGrid"->grid;case "isEntityInPlay"->ships.contains(a[0]);
+            engine=proxy(CombatEngineAPI.class,(m,a)->switch(m){
+                case "getShips"->{fullScans++;yield ships;}case "getShipGrid"->grid;
+                case "isEntityInPlay"->ships.stream().anyMatch(ship->ship==a[0]);
                 case "getCustomData"->data;case "getPlayerShip"->player;case "isPaused"->paused;case "isCombatOver"->ended;
                 case "addPlugin"->{EveryFrameCombatPlugin p=(EveryFrameCombatPlugin)a[0];plugins.add(p);p.init(Global.getCombatEngine());yield null;}
-                case "removePlugin"->plugins.remove(a[0]);default->null;}));
+                case "removePlugin"->plugins.remove(a[0]);default->null;});
+            Global.setCombatEngine(engine);
         }
         void step(float dt){for(EveryFrameCombatPlugin p:List.copyOf(plugins))p.advance(dt,List.of());}
     }
@@ -87,14 +95,156 @@ public final class AuraRegression {
         int queries=w.scans-before;System.out.println("sharedAura gridQueries="+queries+" separatePassBaseline=960");
         check(queries<=8*41,"three aura definitions share each ready source query");
     }
-    static void presenceAndCleanup(){
-        Unit a=new Unit("a",0,0),b=new Unit("b",1,300),c=new Unit("c",0,600);World w=new World(a,b,c);
-        CombatPresence population=CombatPresence.of("participants",s->s.getOwner()==0||s.getOwner()==1);
-        population.register(a.api);population.register(a.api);population.register(b.api);
-        eq(2,population.count(),"identity-deduplicated count");
-        c.alive=false;population.register(c.api);eq(2,population.count(),"invalid members rejected");
-        w.ships.remove(b.api);eq(1,population.count(),"removed member pruned synchronously");
-        population.unregister(a.api);eq(0,population.count(),"explicit unregister");check(w.plugins.isEmpty(),"empty presence unregisters plugin");
+    static void presenceSnapshots() {
+        Unit a = new Unit("rx0", 0, 0), b = new Unit("rx0", 1, 300), c = new Unit("c", 0, 600);
+        World w = new World(a, b, c);
+        AuraManager.Presence group = AuraManager.presence("participants", s -> s.getOwner() < 2);
+        check(AuraManager.members(group).isEmpty() && w.plugins.isEmpty(), "reads do not create a manager");
+        AuraManager.register(a.api, group);
+        AuraManager.register(b.api, group);
+        List<ShipAPI> first = AuraManager.members(group);
+        check(first.size() == 2 && first.get(0) == a.api && first.get(1) == b.api,
+                "equal but distinct ships register in order across sides");
+        AuraManager.register(a.api, group);
+        w.step(.01f);
+        check(first == AuraManager.members(w.engine, group), "repeat registration and tick reuse the same snapshot");
+        try {
+            first.set(0, c.api);
+            throw new AssertionError("snapshot accepted a write");
+        } catch (UnsupportedOperationException expected) {
+            check(first.get(0) == a.api, "snapshot is immutable");
+        }
+
+        AuraManager.unregister(b.api, group);
+        AuraManager.register(c.api, group);
+        List<ShipAPI> next = AuraManager.members(group);
+        check(next != first && next.size() == 2 && next.get(0) == a.api && next.get(1) == c.api,
+                "same-size replacement removes only the requested identity and updates the snapshot");
+        check(first.get(1) == b.api, "prior snapshot remains intact");
+        c.alive = false;
+        eq(List.of(a.api), AuraManager.members(group), "dead member pruned before the next tick");
+        AuraManager.register(c.api, group);
+        eq(1, AuraManager.members(group).size(), "dead member cannot rejoin");
+        w.ships.removeIf(ship -> ship == a.api);
+        check(AuraManager.members(w.engine, group).isEmpty(), "removed member pruned synchronously");
+        w.step(.01f);
+        check(w.plugins.isEmpty(), "empty presence retires its plugin");
+        eq(0, w.scans + w.fullScans, "presence never enumerates the battle or grid");
+    }
+
+    static void admissionAndValidity() {
+        Unit unit = new Unit("candidate", 0, 0);
+        World w = new World(unit);
+        boolean[] admitted = {false};
+        int[] admissions = {0};
+        AuraManager.Presence group = AuraManager.presence("conditional",
+                s -> { admissions[0]++; return admitted[0]; }, s -> s.getOwner() == 0);
+        AuraManager.register(unit.api, group);
+        check(AuraManager.members(group).isEmpty() && w.plugins.isEmpty(), "rejected admission creates no plugin");
+        admitted[0] = true;
+        unit.owner = 1;
+        AuraManager.register(unit.api, group);
+        unit.owner = 0;
+        check(AuraManager.members(group).isEmpty(), "dynamic validity checked at registration");
+        AuraManager.register(unit.api, group);
+        int calls = admissions[0];
+        admitted[0] = false;
+        AuraManager.register(unit.api, group);
+        w.step(.01f);
+        eq(List.of(unit.api), AuraManager.members(group), "admission is not a continuing validity condition");
+        eq(calls, admissions[0], "duplicate registration, ticks and reads skip admission");
+        unit.owner = 1;
+        check(AuraManager.members(group).isEmpty(), "dynamic change invalidates membership synchronously");
+        unit.owner = 0;
+        check(AuraManager.members(group).isEmpty(), "removed ships need explicit registration to rejoin");
+    }
+
+    static void nestedMembershipRead() {
+        Unit a = new Unit("a", 0, 0), b = new Unit("b", 0, 1);
+        World w = new World(a, b);
+        AuraManager.Presence second = AuraManager.presence("b", ship -> true);
+        boolean[] inspect = {false};
+        AuraManager.Presence first = AuraManager.presence("a", ship ->
+                !inspect[0] || AuraManager.members(second).isEmpty());
+        AuraManager.register(a.api, first);
+        AuraManager.register(b.api, second);
+        inspect[0] = true;
+        b.alive = false;
+        w.step(.01f);
+        eq(List.of(a.api), AuraManager.members(first), "nested read prunes the other group");
+        AuraManager.unregister(a.api, first);
+        check(w.plugins.isEmpty(), "nested membership read leaves no stale groups");
+    }
+
+    static void mixedLifecycle() {
+        Unit source = new Unit("source", 0, 0), wing = new Unit("wing", 0, 25);
+        World w = new World(source, wing);
+        AuraManager.Presence group = AuraManager.presence("roster", s -> true);
+        AuraManager.register(source.api, group);
+        EveryFrameCombatPlugin manager = w.plugins.get(0);
+        AuraSpec[] ref = new AuraSpec[1];
+        ref[0] = AuraSpec.builder("mixed").range(100)
+                .candidates((s, t) -> {
+                    List<ShipAPI> hits = new ArrayList<>();
+                    AuraManager.forEachNearby(s, 100, AuraFilter.ALL, hits::add);
+                    eq(List.of(t), hits, "synchronous query inside a discovery pass sees the same target");
+                    return true;
+                })
+                .onApply((t, s, v) -> {
+                    AuraManager.unregister(s, group);
+                    AuraManager.register(t, group);
+                    eq(List.of(t), AuraManager.members(group), "presence changes take effect inside the callback");
+                    AuraManager.unregister(s, ref[0]);
+                }).build();
+        AuraManager.register(source.api, ref[0]);
+        w.step(.01f);
+        eq(List.of(manager), w.plugins, "presence, aura and synchronous query share one manager");
+        check(AuraManager.isCovered(wing.api, ref[0]), "aura removal still waits for the next tick");
+        w.step(.01f);
+        check(!AuraManager.isCovered(wing.api, ref[0]), "deferred aura removal reconciled");
+        eq(List.of(manager), w.plugins, "presence keeps the original manager alive");
+        AuraManager.unregister(wing.api, group);
+        check(w.plugins.isEmpty() && AuraManager.members(group).isEmpty(), "last registration releases the manager");
+    }
+
+    static void separateBattles() {
+        Unit a = new Unit("a", 0, 0), b = new Unit("b", 0, 0);
+        AuraManager.Presence group = AuraManager.presence("shared-definition", s -> true);
+        World first = new World(a);
+        AuraManager.register(a.api, group);
+        World second = new World(b);
+        check(AuraManager.members(group).isEmpty(), "a new combat starts empty");
+        AuraManager.register(b.api, group);
+        eq(List.of(a.api), AuraManager.members(first.engine, group), "explicit engine resolves its own roster");
+        eq(List.of(b.api), AuraManager.members(group), "implicit engine resolves current roster");
+        second.ended = true;
+        second.step(0f);
+        check(second.plugins.isEmpty() && AuraManager.members(group).isEmpty(), "combat end clears living members");
+        AuraManager.register(b.api, group);
+        check(second.plugins.isEmpty(), "ended combat rejects registrations");
+        eq(List.of(a.api), AuraManager.members(first.engine, group), "ending a different combat preserves its roster");
+        Global.setCombatEngine(first.engine);
+        AuraManager.unregister(a.api, group);
+        check(first.plugins.isEmpty(), "explicit removal releases a presence-only manager");
+    }
+
+    static void interruptedDiscovery() {
+        Unit source = new Unit("source", 0, 0), target = new Unit("target", 0, 10);
+        World w = new World(source, target);
+        RuntimeException failure = new RuntimeException("candidate predicate failed");
+        boolean[] fail = {true};
+        AuraSpec spec = AuraSpec.builder("interrupted").range(100)
+                .candidates((s, t) -> { if (fail[0]) throw failure; return true; }).build();
+        AuraManager.register(source.api, spec);
+        try {
+            w.step(.01f);
+            throw new AssertionError("predicate failure was lost");
+        } catch (RuntimeException actual) {
+            check(actual == failure, "aura candidate failure propagates");
+        }
+        fail[0] = false;
+        w.step(.01f);
+        check(AuraManager.isCovered(target.api, spec), "failed discovery leaves no stale identities");
     }
     static void callbackRetirement(){
         Unit a=new Unit("a",0,0),target=new Unit("t",0,10);World w=new World(a,target);
@@ -109,11 +259,17 @@ public final class AuraRegression {
         Unit live=new Unit("source",0,0),victim=new Unit("victim",0,10);World end=new World(live,victim);
         int[] endExit={0},endRemove={0};
         AuraSpec finalSpec=AuraSpec.builder("end").range(100).onExit(s->endExit[0]++).onRemove(s->endRemove[0]++).build();
-        AuraManager.register(live.api,finalSpec);end.step(.01f);end.ended=true;end.step(0f);
+        AuraManager.Presence group = AuraManager.presence("survivors", s -> true);
+        AuraManager.register(live.api,finalSpec);
+        AuraManager.register(victim.api,group);
+        eq(1,end.plugins.size(),"aura-first registration shares the plugin");
+        end.step(.01f);end.ended=true;end.step(0f);
         eq(1,endExit[0],"combat end clears target");eq(1,endRemove[0],"combat end clears source");
+        check(end.plugins.isEmpty() && AuraManager.members(group).isEmpty(),"mixed manager retires at combat end");
     }
     public static void main(String[] args){
-        discoveryAndUniqueHandoff();stacking();sharedDiscovery();presenceAndCleanup();callbackRetirement();
+        discoveryAndUniqueHandoff();stacking();sharedDiscovery();presenceSnapshots();admissionAndValidity();
+        nestedMembershipRead();mixedLifecycle();separateBattles();interruptedDiscovery();callbackRetirement();
         System.out.println("AuraRegression: "+checks+" checks passed");
     }
 }

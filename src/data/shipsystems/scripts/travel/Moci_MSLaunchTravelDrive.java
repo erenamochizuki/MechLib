@@ -23,7 +23,7 @@ import com.fs.starfarer.api.util.Misc;
 import java.util.List;
 import data.hullmods.carrier.Moci_LandingSequence;
 import data.hullmods.module.Moci_ModuleCollisionSync;
-import org.moci.mechlib.api.CombatQuery;
+import org.moci.mechlib.api.AuraManager;
 import data.scripts.combat.Moci_LaunchLifecycle;
 import data.scripts.combat.Moci_LaunchLifecycle.Reservation;
 import data.scripts.util.Moci_TravelDriveControl;
@@ -243,7 +243,7 @@ public class Moci_MSLaunchTravelDrive extends BaseShipSystemScript {
         String remembered = Moci_LandingSequence.getRememberedLandingCarrierId(ship);
         ShipAPI[] preferred = {null};
         ShipAPI[] fallback = {null};
-        CombatQuery.forEachBroadPhase(ship, 20000f, CARRIER_QUERY_MARGIN,
+        AuraManager.forEachBroadPhase(ship, 20000f, CARRIER_QUERY_MARGIN,
                 (source, candidate) -> !candidate.isShuttlePod(), candidate -> {
                     float radius = 20000f + candidate.getCollisionRadius();
                     if (Misc.getDistanceSq(ship.getLocation(), candidate.getLocation()) > radius * radius

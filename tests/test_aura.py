@@ -11,5 +11,5 @@ java=shutil.which('java');javac=shutil.which('javac')
 cp=os.pathsep.join(map(str,deps))
 import tempfile
 with tempfile.TemporaryDirectory(prefix='mechlib-aura-') as d:
- subprocess.run([javac,'--release','17','-encoding','UTF-8','-proc:none','-sourcepath',d,'-cp',cp,'-d',d,str(root/'tests/AuraRegression.java')],check=True,cwd=root)
+ subprocess.run([javac,'--release','17','-encoding','UTF-8','-proc:none','-sourcepath',d,'-cp',cp,'-d',d,str(root/'docs/AuraExample.java'),str(root/'tests/AuraRegression.java')],check=True,cwd=root)
  subprocess.run([java,'-Djava.awt.headless=true','-Dfile.encoding=UTF-8','-cp',d+os.pathsep+cp,'org.moci.mechlib.tests.AuraRegression'],check=True,cwd=root)
