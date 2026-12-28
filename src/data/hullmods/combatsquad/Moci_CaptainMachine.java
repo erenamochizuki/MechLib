@@ -25,10 +25,9 @@ import data.scripts.util.Moci_TextLoader;
 /**
  * 队长机 - Captain Machine
  * 基础效果：提高舰船10%的幅能容量、5%的散幅能力、5%的命令点回复速度、5%的伤害减免
- * 支援效果：当周围1000范围内有同级舰时，每艘同级舰提供4%的额外加成
- * 最终效果：基础5% + 每艘同级舰4% × 数量（最多5艘）= 最高25%
+ * 支援效果：周围1500范围内每艘同型或指定支援舰提供额外加成，最多5艘。
  * - 散幅能力: 5% + 4%×5 = 25%
- * - 伤害减免: 5% + 4%×5 = 25% 
+ * - 伤害减免: 1 - 95% × (1 - 4% × 5) = 24%
  * - 命令点回复: 5% + 4%×5 = 25%
  */
 public class Moci_CaptainMachine extends BaseHullMod {
@@ -69,7 +68,7 @@ public class Moci_CaptainMachine extends BaseHullMod {
 		if (index == 3) return "" + (int)Math.round(BASE_DEFENSE_BONUS) + "%";
 		if (index == 4) return "" + (int)Math.round(EFFECT_RANGE);
 		if (index == 5) return "" + (int)Math.round(MAX_FLUX_DISSIPATION_BONUS) + "%";
-		if (index == 6) return "" + (int)Math.round(MAX_DEFENSE_BONUS) + "%";
+		if (index == 6) return defenseText(MAX_SUPPORTING_SHIPS) + "%";
 		if (index == 7) return "" + (int)Math.round(MAX_COMMAND_POINT_RECOVERY_BONUS * 100) + "%";
 		if (index == 8) return "" + (int)Math.round(COMMAND_POINT_BONUS_PER_SHIP * 100) + "%";
 		if (index == 9) return "" + MAX_SUPPORTING_SHIPS;
@@ -78,6 +77,20 @@ public class Moci_CaptainMachine extends BaseHullMod {
 		return null;
 	}
     
+	// 基础和协同减伤分别作用于承伤倍率，表格和战斗状态均显示实际减伤。
+	private static float defensePerShip() {
+		return (1f - BASE_DEFENSE_BONUS * 0.01f) * DEFENSE_BONUS_PER_SHIP;
+	}
+
+	private static String defenseText(int count) {
+		return percentNumber(BASE_DEFENSE_BONUS + count * defensePerShip());
+	}
+
+	private static String percentNumber(float value) {
+		int tenths = Math.round(value * 10f);
+		return tenths % 10 == 0 ? Integer.toString(tenths / 10) : Float.toString(tenths / 10f);
+	}
+
     @Override
     public int getDisplaySortOrder() {
         return 300;
@@ -302,8 +315,7 @@ public class Moci_CaptainMachine extends BaseHullMod {
 				// 计算具体的加成数值
 				int actualSupporting = Math.min(data.supportingShips, MAX_SUPPORTING_SHIPS);
 				int fluxBonus = (int)(BASE_FLUX_DISSIPATION_BONUS + actualSupporting * FLUX_DISSIPATION_BONUS_PER_SHIP);
-				int defenseBonus = (int)(BASE_DEFENSE_BONUS + actualSupporting * DEFENSE_BONUS_PER_SHIP);
-				int cpBonus = (int)((BASE_COMMAND_POINT_RECOVERY_BONUS + actualSupporting * COMMAND_POINT_BONUS_PER_SHIP) * 100);
+				int cpBonus = Math.round((BASE_COMMAND_POINT_RECOVERY_BONUS + actualSupporting * COMMAND_POINT_BONUS_PER_SHIP) * 100f);
 				int hardFluxBonus = (int)(actualSupporting * HARD_FLUX_DISSIPATION_PER_SHIP);
 				
 				// 准备替换映射
@@ -311,7 +323,7 @@ public class Moci_CaptainMachine extends BaseHullMod {
 				statusReplacements.put("count", String.valueOf(data.supportingShips));
 				statusReplacements.put("max", String.valueOf(MAX_SUPPORTING_SHIPS));
 				statusReplacements.put("flux", String.valueOf(fluxBonus));
-				statusReplacements.put("defense", String.valueOf(defenseBonus));
+				statusReplacements.put("defense", defenseText(actualSupporting));
 				statusReplacements.put("cp", String.valueOf(cpBonus));
 				statusReplacements.put("hard_flux", String.valueOf(hardFluxBonus));
 				
@@ -336,112 +348,72 @@ public class Moci_CaptainMachine extends BaseHullMod {
 	}
 
 	@Override
+	public boolean shouldAddDescriptionToTooltip(HullSize hullSize, ShipAPI ship, boolean isForModSpec) {
+		return false;
+	}
+
+	@Override
 	public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
-		float pad = 10f;
-		float opad = 5f;
-		Color highlight = Misc.getHighlightColor();
+		float pad = 3f;
+		float opad = 10f;
+		Color hl = Misc.getHighlightColor();
 		Color good = Misc.getPositiveHighlightColor();
 		Color bad = Misc.getNegativeHighlightColor();
-		
-		// 船插ID
-		String hullmodId = "Moci_CaptainMachine";
-		
-		// 准备数值替换映射
-		Map<String, String> replacements = new HashMap<>();
-		replacements.put("cost", String.valueOf((int)((DEPLOYMENT_COST_MULT - 1) * 100)));
-		replacements.put("flux_capacity", String.valueOf((int)BASE_FLUX_CAPACITY_BONUS));
-		replacements.put("base_bonus", String.valueOf((int)BASE_FLUX_DISSIPATION_BONUS));
-		replacements.put("range", String.valueOf((int)EFFECT_RANGE));
-		replacements.put("max_ships", String.valueOf(MAX_SUPPORTING_SHIPS));
-		replacements.put("flux_per_ship", String.valueOf((int)FLUX_DISSIPATION_BONUS_PER_SHIP));
-		replacements.put("defense_per_ship", String.valueOf((int)DEFENSE_BONUS_PER_SHIP));
-		replacements.put("cp_per_ship", String.valueOf((int)(COMMAND_POINT_BONUS_PER_SHIP * 100)));
-		replacements.put("hard_flux_per_ship", String.valueOf((int)HARD_FLUX_DISSIPATION_PER_SHIP));
-		replacements.put("max_flux", String.valueOf((int)MAX_FLUX_DISSIPATION_BONUS));
-		replacements.put("base_flux", String.valueOf((int)BASE_FLUX_DISSIPATION_BONUS));
-		replacements.put("max_defense", String.valueOf((int)MAX_DEFENSE_BONUS));
-		replacements.put("base_defense", String.valueOf((int)BASE_DEFENSE_BONUS));
-		replacements.put("max_cp", String.valueOf((int)(MAX_COMMAND_POINT_RECOVERY_BONUS * 100)));
-		replacements.put("base_cp", String.valueOf((int)(BASE_COMMAND_POINT_RECOVERY_BONUS * 100)));
-		replacements.put("max_hard_flux", String.valueOf((int)MAX_HARD_FLUX_DISSIPATION));
-		replacements.put("base_hard_flux", String.valueOf((int)BASE_HARD_FLUX_DISSIPATION));
-		
-		// 部署点消耗
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.deployment_cost", replacements),
-			pad, bad,
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.deployment_cost_highlights", replacements).toArray(new String[0])
-		);
-		
-		// 基础效果说明
-		tooltip.addSectionHeading(
-			Moci_TextLoader.getText(hullmodId, "description.base_effects_heading"),
-			Alignment.MID, opad
-		);
-		
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.base_effects", replacements),
-			pad,
-			new Color[] { good, good },
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.base_effects_highlights", replacements).toArray(new String[0])
-		);
-		
-		// 协同效果说明
-		tooltip.addSectionHeading(
-			Moci_TextLoader.getText(hullmodId, "description.synergy_heading"),
-			Alignment.MID, opad
-		);
-		
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.synergy_range", replacements),
-			pad,
-			new Color[] { highlight, highlight },
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.synergy_range_highlights", replacements).toArray(new String[0])
-		);
-		
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.synergy_per_ship", replacements),
-			opad,
-			new Color[] { good, good, good, good },
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.synergy_per_ship_highlights", replacements).toArray(new String[0])
-		);
-		
-		// 满状态效果说明
-		tooltip.addSectionHeading(
-			Moci_TextLoader.getText(hullmodId, "description.full_squad_heading"),
-			Alignment.MID, opad
-		);
-		
-		// 散幅能力
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.full_flux", replacements),
-			pad,
-			new Color[] { highlight, good, good, good, good },
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.full_flux_highlights", replacements).toArray(new String[0])
-		);
-		
-		// 伤害减免
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.full_defense", replacements),
-			opad,
-			new Color[] { highlight, good, good, good, good },
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.full_defense_highlights", replacements).toArray(new String[0])
-		);
-		
-		// 命令点回复
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.full_cp", replacements),
-			opad,
-			new Color[] { highlight, good, good, good, good },
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.full_cp_highlights", replacements).toArray(new String[0])
-		);
-		
-		// 硬幅能耗散
-		tooltip.addPara(
-			Moci_TextLoader.getTextWithReplacements(hullmodId, "description.full_hard_flux", replacements),
-			opad,
-			new Color[] { highlight, good, good, good, good },
-			Moci_TextLoader.getHighlightsWithReplacements(hullmodId, "description.full_hard_flux_highlights", replacements).toArray(new String[0])
-		);
+
+		int dpCost = (int) Math.round((DEPLOYMENT_COST_MULT - 1f) * 100f);
+		int fluxCap = (int) Math.round(BASE_FLUX_CAPACITY_BONUS);
+		int range = (int) Math.round(EFFECT_RANGE);
+
+		int baseFlux = (int) Math.round(BASE_FLUX_DISSIPATION_BONUS);
+		int perFlux = (int) Math.round(FLUX_DISSIPATION_BONUS_PER_SHIP);
+		int maxFlux = (int) Math.round(MAX_FLUX_DISSIPATION_BONUS);
+
+		int baseCp = (int) Math.round(BASE_COMMAND_POINT_RECOVERY_BONUS * 100f);
+		int perCp = (int) Math.round(COMMAND_POINT_BONUS_PER_SHIP * 100f);
+		int maxCp = (int) Math.round(MAX_COMMAND_POINT_RECOVERY_BONUS * 100f);
+
+		int baseHard = (int) Math.round(BASE_HARD_FLUX_DISSIPATION);
+		int perHard = (int) Math.round(HARD_FLUX_DISSIPATION_PER_SHIP);
+		int maxHard = (int) Math.round(MAX_HARD_FLUX_DISSIPATION);
+
+		tooltip.addPara("这台机动兵器是一台队长机，借由加装的通信电台，可以指挥一支同型小队协同作战。", pad);
+		tooltip.addPara("幅能容量提高 %s ，部署点消耗增加 %s 。",
+				opad, new Color[]{good, bad}, fluxCap + "%", dpCost + "%");
+
+		tooltip.addSectionHeading("编队协同", Alignment.MID, opad);
+		tooltip.addPara("%s 在 %s 范围内，每有 %s 艘同型或指定支援型号的友舰，本舰获得额外加成，最多计入 %s 艘。",
+				pad, new Color[]{hl, hl, hl, hl},
+				"#", String.valueOf(range), "1", String.valueOf(MAX_SUPPORTING_SHIPS));
+
+		boolean hasFaction = Global.getSector() != null && Global.getSector().getPlayerFaction() != null;
+		Color baseColor = hasFaction ? Misc.getBasePlayerColor() : new Color(70, 200, 255);
+		Color darkColor = hasFaction ? Misc.getDarkPlayerColor() : new Color(31, 94, 112);
+		Color brightColor = hasFaction ? Misc.getBrightPlayerColor() : new Color(170, 222, 255);
+
+		tooltip.beginTable(baseColor, darkColor, brightColor, 20f,
+				"加成属性", width * 0.34f,
+				"基础", width * 0.20f,
+				"每艘友舰", width * 0.23f,
+				"满编总计", width * 0.23f);
+		tooltip.addRow(Alignment.MID, hl, "幅能耗散",
+				Alignment.MID, good, "+" + baseFlux + "%",
+				Alignment.MID, good, "+" + perFlux + "%",
+				Alignment.MID, good, "+" + maxFlux + "%");
+		tooltip.addRow(Alignment.MID, hl, "伤害减免",
+				Alignment.MID, good, "+" + defenseText(0) + "%",
+				Alignment.MID, good, "+" + percentNumber(defensePerShip()) + "%",
+				Alignment.MID, good, "+" + defenseText(MAX_SUPPORTING_SHIPS) + "%");
+		tooltip.addRow(Alignment.MID, hl, "命令点回复",
+				Alignment.MID, good, "+" + baseCp + "%",
+				Alignment.MID, good, "+" + perCp + "%",
+				Alignment.MID, good, "+" + maxCp + "%");
+		tooltip.addRow(Alignment.MID, hl, "硬幅能耗散",
+				Alignment.MID, baseHard > 0 ? good : hl, (baseHard > 0 ? "+" : "") + baseHard + "%",
+				Alignment.MID, good, "+" + perHard + "%",
+				Alignment.MID, good, "+" + maxHard + "%");
+		tooltip.addTable("", 0, 6f);
+
+		tooltip.addPara("%s 这些友舰进入范围后，最高航速与机动性提高 %s 。",
+				opad, new Color[]{hl, good}, "#", "30%");
 	}
-} 
+}
