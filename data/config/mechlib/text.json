@@ -2,23 +2,23 @@
   "Moci_CaptainMachine": {
     "name": "队长机",
     "description": {
-      "deployment_cost": "舰船部署点消耗增加}%s}。",
+      "deployment_cost": "舰船部署点消耗增加 %s 。",
       "deployment_cost_highlights": [
         "+{cost}%"
       ],
       "base_effects_heading": "基础效果",
-      "base_effects": "幅能容量提高}%s}，散幅能力、命令点回复速度、伤害减免各提高}%s}。",
+      "base_effects": "幅能容量提高 %s ，散幅能力、命令点回复速度、伤害减免各提高 %s 。",
       "base_effects_highlights": [
         "{flux_capacity}%",
         "{base_bonus}%"
       ],
       "synergy_heading": "协同效果",
-      "synergy_range": "}%s}范围内每有一艘同级友舰，散幅能力、命令点回复、伤害减免、硬幅能耗散各获得额外加成，最多叠加}%s}艘。",
+      "synergy_range": "%s 范围内每有一艘同级友舰，散幅能力、命令点回复、伤害减免、硬幅能耗散各获得额外加成，最多叠加 %s 艘。",
       "synergy_range_highlights": [
         "{range}",
         "{max_ships}"
       ],
-      "synergy_per_ship": "每艘同级舰加成：散幅}%s}，伤害减免}%s}，命令点回复}%s}，硬幅能耗散}%s}。",
+      "synergy_per_ship": "每艘同级舰加成：散幅 %s ，伤害减免 %s ，命令点回复 %s ，硬幅能耗散 %s 。",
       "synergy_per_ship_highlights": [
         "{flux_per_ship}%",
         "{defense_per_ship}%",
@@ -26,7 +26,7 @@
         "{hard_flux_per_ship}%"
       ],
       "full_squad_heading": "满编队效果",
-      "full_flux": "}%s}散幅能力总计：}%s}(}%s}+}%s}×}%s})",
+      "full_flux": "%s 散幅能力总计： %s ( %s + %s × %s )",
       "full_flux_highlights": [
         "#",
         "{max_flux}%",
@@ -34,7 +34,7 @@
         "{flux_per_ship}%",
         "{max_ships}"
       ],
-      "full_defense": "}%s}伤害减免总计：}%s}(}%s}+}%s}×}%s})",
+      "full_defense": "%s 伤害减免总计： %s ( %s + %s × %s )",
       "full_defense_highlights": [
         "#",
         "{max_defense}%",
@@ -42,7 +42,7 @@
         "{defense_per_ship}%",
         "{max_ships}"
       ],
-      "full_cp": "}%s}命令点回复总计：}%s}(}%s}+}%s}×}%s})",
+      "full_cp": "%s 命令点回复总计： %s ( %s + %s × %s )",
       "full_cp_highlights": [
         "#",
         "{max_cp}%",
@@ -50,7 +50,7 @@
         "{cp_per_ship}%",
         "{max_ships}"
       ],
-      "full_hard_flux": "}%s}硬幅能耗散总计：}%s}(}%s}+}%s}×}%s})",
+      "full_hard_flux": "%s 硬幅能耗散总计： %s ( %s + %s × %s )",
       "full_hard_flux_highlights": [
         "#",
         "{max_hard_flux}%",
@@ -257,13 +257,13 @@
         "机动兵器",
         "大型炮塔武器槽"
       ],
-      "effect_flux_transfer": "%s 在停靠后将暂时锁定在目标挂点上，获得额外的 %s ，并能将自身产生的幅能以 {flux_transfer_mult} 倍的速率通过挂点能量管线传导至宿主舰船。",
+      "effect_flux_transfer": "%s 在停靠后将暂时锁定在目标挂点上，获得额外的 %s ，并能将自身产生的幅能以 %s 倍的速率通过挂点能量管线传导至宿主舰船。",
       "effect_flux_transfer_highlights": [
         "机动兵器",
         "武器射程",
         "{flux_transfer_mult}"
       ],
-      "effect_reload": "此外，若目标挂点槽位类型为 %s/%s/%s/%s ，则会每 {reload_interval} 秒补满机体的弹药。",
+      "effect_reload": "此外，若目标挂点槽位类型为 %s/%s/%s/%s ，则会每 %s 秒补满机体的弹药。",
       "effect_reload_highlights": [
         "导弹",
         "协同",
@@ -391,7 +391,7 @@
     "dialog_unnamed_squad": "未命名编队",
     "dialog_squad_name": "编队：",
     "dialog_squad_size": "机师人数：{count}",
-    "detail_no_squad_mod": "CombatSquad 船插",
+    "detail_no_squad_mod": "作战小队船插",
     "dialog_squad_rename": "重命名",
     "dialog_stats_upgrade": "可升级机师：{count}",
     "dialog_stats_elite": "可精英化机师：{count}",
@@ -424,8 +424,8 @@
     "skill_tooltip_base": "基础效果",
     "skill_tooltip_unavailable": "部分效果说明暂不可用。",
     "commander_details_skill_line": "  - {name} ({level}级): ",
-    "intel_name": "CombatSquad编队管理",
-    "intel_heading": "CombatSquad编队管理系统",
+    "intel_name": "作战小队管理",
+    "intel_heading": "作战小队编队管理系统",
     "fleet_no_manageable": "当前没有可管理舰船。",
     "fleet_hint": "安装了 {mod1} 或 {mod2} 的舰船会出现在这里。",
     "fleet_commander_unassigned": "未分配军官",
@@ -477,7 +477,7 @@
     "detail_no_squad_hint": "请先安装 {mod} 并分配非默认军官，随后在战役中完成小队初始化。",
     "detail_title_named": "编队详情: {value}",
     "detail_title_by_commander": "编队详情: {value}的编队",
-    "help_heading": "CombatSquad 编队系统使用说明",
+    "help_heading": "作战小队编队系统使用说明",
     "help_section_concept": "基本概念",
     "help_concept_1": "- {system} 是一个机师编队管理系统，允许玩家为安装了 {mod} 船插的舰船配置僚机编队",
     "help_concept_2": "- 编队由一名 {leader} 和最多 {count} 名 {wingman} 组成",
@@ -561,10 +561,10 @@
     "hullmod_unapplicable_ship_null": "舰船为空",
     "hullmod_unapplicable_variant_null": "舰船变体为空",
     "hullmod_unapplicable_need_captain": "需要安装队长机船插",
-    "hullmod_fallback_member_name": "扎古_标准型",
-    "hullmod_ui_heading": "=== CombatSquad 机师系统 ===",
-    "hullmod_ui_disabled": "机师系统当前已禁用。CombatSquad僚机将没有专属机师。",
-    "hullmod_ui_enable_hint": "可通过LunaLib设置或配置代码启用机师系统。",
+    "hullmod_fallback_member_name": "扎古 (标准型)",
+    "hullmod_ui_heading": "作战小队机师系统",
+    "hullmod_ui_disabled": "机师系统当前已禁用。作战小队僚机将不配备专属机师。",
+    "hullmod_ui_enable_hint": "可通过 LunaLib 设置启用机师系统。",
     "hullmod_ui_mode": "当前模式: %s",
     "hullmod_ui_mode_dynamic_highlight": "动态机师模式",
     "hullmod_ui_mode_dynamic_line1": "- 机师会在战斗中获得经验并升级",
@@ -577,20 +577,20 @@
     "hullmod_ui_commander": "指挥官: %s (%s)",
     "hullmod_ui_squad_size": "编队规模: %s 机",
     "hullmod_ui_squad_unformed": "尚未建立机师编队。战斗开始时将自动创建。",
-    "hullmod_ui_fixed_hint": "使用固定军官配置，CombatSquad僚机将配备标准军官。",
+    "hullmod_ui_fixed_hint": "使用固定军官配置，作战小队僚机将配备标准军官。",
     "hullmod_ui_pilot_stats": "机师统计:",
     "hullmod_ui_avg_level": "平均等级: %s",
     "hullmod_ui_elite_pilots": "精英机师: %s/%s",
     "hullmod_ui_total_exp": "总经验值: %s",
     "hullmod_ui_system_explain": "系统说明",
-    "hullmod_ui_explain_1": "- 可在LunaLib设置中切换机师模式",
+    "hullmod_ui_explain_1": "- 可在 LunaLib 设置中切换机师模式",
     "hullmod_ui_explain_2": "- 详细编队管理请查看 %s",
-    "hullmod_ui_explain_2_highlight": "情报界面的CombatSquad管理",
-    "hullmod_ui_tooltip_disabled": "CombatSquad机师系统: %s",
+    "hullmod_ui_explain_2_highlight": "情报界面的作战小队管理",
+    "hullmod_ui_tooltip_disabled": "作战小队机师系统: %s",
     "hullmod_ui_tooltip_disabled_highlight": "已禁用",
-    "hullmod_ui_tooltip_unformed": "CombatSquad编队: %s",
+    "hullmod_ui_tooltip_unformed": "作战小队编队: %s",
     "hullmod_ui_tooltip_unformed_highlight": "未建立",
-    "hullmod_ui_tooltip_title": "CombatSquad编队: %s",
+    "hullmod_ui_tooltip_title": "作战小队编队: %s",
     "hullmod_ui_tooltip_commander": "指挥官: %s (%s)",
     "hullmod_ui_tooltip_size": "编队规模: %s 机",
     "hullmod_ui_pilot_prefix": "机师: ",
@@ -639,9 +639,9 @@
     "t002": "航空中队管理："
   },
   "code_Moci_CombatSquadManagerIntel": {
-    "t001": "CombatSquad船插",
+    "t001": "作战小队船插",
     "t002": "舰载AI系统",
-    "t003": "CombatSquad 船插",
+    "t003": "作战小队船插",
     "t004": "航空中队管理",
     "t005": "选择母舰，逐机库管理航空中队的武器装配。安装“航空中队管理”船插的母舰会出现在这里。",
     "t006": "当前没有安装航空中队管理船插的母舰。该船插无需军官，零 OP，有机库即可安装。",
@@ -749,7 +749,7 @@
     "t061": "返还货舱：",
     "t062": "将购买：",
     "t063": "购买花费：",
-    "t064": " 信用点（应用时扣除）",
+    "t064": " 星币（应用时扣除）",
     "t065": "关闭前处理未应用草稿",
     "t066": "存在未应用草稿",
     "t067": "放弃草稿",
@@ -830,7 +830,7 @@
     "t028": "武备不足：未知武器",
     "t029": "武备不足：",
     "t030": "未知武器",
-    "t031": "信用点不足：需要 ",
+    "t031": "星币不足：需要 ",
     "t032": " · 现有 ",
     "t033": "另一项装配变更正在提交",
     "t034": "无可用装配方案",
@@ -839,12 +839,12 @@
     "t037": "换装准备失败，已保留原装配和库存",
     "t038": "该机库拒绝替换联队",
     "t039": "购买价格溢出，已取消",
-    "t040": "信用点数据异常，请重新确认",
-    "t041": "信用点不足，请重新确认",
+    "t040": "星币数据异常，请重新确认",
+    "t041": "星币不足，请重新确认",
     "t042": "市场已不可交易，请重新确认",
     "t043": "市场库存已改变，请重新确认",
     "t044": "市场购买失败",
-    "t045": "；采购库存与信用点已恢复",
+    "t045": "；采购库存与星币已恢复",
     "t046": "采购回滚未能完成，已进入只读保护；请保留当前存档并查看日志",
     "t047": "内置联队装配异常，已保留所有装配",
     "t048": "机库恢复失败，已保留所有装配",
@@ -935,8 +935,8 @@
     "t004": "整备程序"
   },
   "code_Moci_MSLaunchTravelDrive": {
-    "t001": "起飞中..",
-    "t002": "祝你好运！"
+    "t001": "起飞中...",
+    "t002": "祝武运昌隆！"
   },
   "code_Moci_PilotManager": {
     "t001": "拉姆达",
