@@ -7,7 +7,7 @@ name,id,tier,rarity,tech/manufacturer,tags,uiTags,base value,unlocked,hidden,hid
 炮塔AI：手动,Moci_mechturret_ai_manual,,,,no_build_in,,,,TRUE,,0,0,0,0,data.hullmods.mechturret.Moci_MechTurretAIModeMark,炮塔模式AI处于纯手操状态。AI不会自行寻找可停靠宿主；只有在玩家手动锁定友军、用鼠标指定槽位偏好并按U进入自动导航后，才会进入炮塔模式。,纯手操炮塔模式,,graphics/hullmods/mechlib/Moci_hullmod_disable.png
 整备湾,Moci_LandingBay,,,MechLib,,特殊,,,TRUE,,5,10,15,20,data.hullmods.carrier.Moci_RepairBayHullModEffect,<Tooltip created in script>,允许友军机动兵器在本舰着舰整备。,,graphics/hullmods/mechlib/Moci_LandingBay.png
 机动兵器专用整备库,Moci_ms_repair_bay,,,MechLib,,特殊,,,TRUE,,0,0,0,0,data.hullmods.carrier.Moci_MSRepairBay,<Tooltip created in script>,缩短机动兵器着舰整备耗时，快速补充受损的机动兵器舰载机。,,graphics/hullmods/mechlib/Moci_ms_repair_bay.png
-模块碰撞插件,Moci_module_collision_controller,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.module.Moci_ModuleCollisionSync,你不应该看到这个船插,你不应该看到这个船插,,
+模块碰撞插件,Moci_module_collision_controller,,,,,,,,TRUE,TRUE,0,0,0,0,data.hullmods.module.Moci_ModuleCollisionSync,同步复合模块与母舰的机动兵器碰撞判定规则。,同步模块与母舰的碰撞规则。,,
 复合机外框,mechlib_composite_frame,,,,,,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.core.CompositeFrameHullmod,按当前核心计算额外部署点。,,,
 队长机,Moci_CaptainMachine,,,,,,,,TRUE,,0,0,0,0,data.hullmods.combatsquad.Moci_CaptainMachine,<Tooltip created in script>,协同作战时获得战斗能力加成。,,graphics/hullmods/mechlib/Moci_CaptainMachine.png
 作战小队,Moci_CombatSquad,,,MechLib,"req_spaceport, no_build_in",特殊,,TRUE,,,10,15,20,25,data.hullmods.combatsquad.Moci_CombatSquadV2,,召唤专属编队支援作战,,graphics/hullmods/mechlib/Moci_CombatSquad.png
@@ -27,5 +27,5 @@ name,id,tier,rarity,tech/manufacturer,tags,uiTags,base value,unlocked,hidden,hid
 喷气背包子系统,Gundam_RX_78_2_Mobility,,,MechLib,"restricted, no_drop, no_drop_salvage",,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.example.rx78.mobility.SmoothMobilityHullmod,短时大幅提高速度。,短时大幅提高速度。,,
 左臂实体盾控制,Gundam_RX_78_2_ShieldController,,,MechLib,"restricted, no_drop, no_drop_salvage",,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.example.rx78.shield.Rx78ShieldController,实体盾跟随左臂转动，碰撞由模块单独处理。,实体盾跟随左臂转动，碰撞由模块单独处理。,,
 GN护盾,Gundam_RX_78_2_GNShield,,,MechLib,"restricted, no_drop, no_drop_salvage",,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.example.rx78.shield.Rx78GNShield,启用贴膜盾前置后，GN 盾沿机体表面展开。未启用时使用普通能量盾。,启用贴膜盾前置时使用 GN 盾。,,graphics/mechlib/rx78/icons/GNShield.png
-抗光束涂层（护盾）,Gundam_RX_78_2_AntiBeam,,,MechLib,"restricted, no_drop, no_drop_salvage",,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.example.rx78.shield.Rx78AntiBeam,降低舰船受到的光束伤害。,,,graphics/mechlib/rx78/icons/antibeamcoating.png
+抗光束涂层(护盾),Gundam_RX_78_2_AntiBeam,,,MechLib,"restricted, no_drop, no_drop_salvage",,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.example.rx78.shield.Rx78AntiBeam,降低舰船受到的光束伤害。,,,graphics/mechlib/rx78/icons/antibeamcoating.png
 示例机体调校,Gundam_RX_78_2_Tuning,,,,"restricted, no_drop, no_drop_salvage",,,,TRUE,TRUE,0,0,0,0,org.moci.mechlib.example.rx78.Rx78Tuning,示例机独有的机动、防御和喷口表现。,,,
