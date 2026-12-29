@@ -1,6 +1,10 @@
-# MechLib 1.4.2
+# MechLib 1.4.3
 
 MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
+
+## 1.4.3 更新
+
+修正船插说明中数值与高亮文字的间距，统一作战小队、星币和设置菜单的用语。战斗逻辑和接入接口沿用 1.4.2。
 
 ## 1.4.2 更新
 
@@ -31,8 +35,8 @@ MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、
 
 | 游戏版本 | 玩家主包 | 开发者可选示例 |
 |---|---|---|
-| 0.98a-RC8 | [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLib-1.4.2-0.98a-RC8.zip) | [MechLibExample 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLibExample-1.4.2-0.98a-RC8.zip) |
-| 0.98.5a-RC10 | [MechLib 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLib-1.4.2-0.98.5a-RC10.zip) | [MechLibExample 1.4.2](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.2/MechLibExample-1.4.2-0.98.5a-RC10.zip) |
+| 0.98a-RC8 | [MechLib 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLib-1.4.3-0.98a-RC8.zip) | [MechLibExample 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLibExample-1.4.3-0.98a-RC8.zip) |
+| 0.98.5a-RC10 | [MechLib 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLib-1.4.3-0.98.5a-RC10.zip) | [MechLibExample 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLibExample-1.4.3-0.98.5a-RC10.zip) |
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。
