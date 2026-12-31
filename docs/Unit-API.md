@@ -1,6 +1,6 @@
 # MechLib unit API
 
-MechLib 1.4.3 supports Starsector 0.98a-RC8 and 0.98.5a-RC10 with a shared JAR.
+MechLib 1.5.0 supports Starsector 0.98a-RC8 and 0.98.5a-RC10 with a shared JAR.
 
 See [atmospheric adaptation and the ArmaA integration example](Atmosphere.md#english) and [funnel weapon modifiers](Funnels.md#english). Both features work independently of identity cards, transformation and composite frames.
 
@@ -8,7 +8,7 @@ See [Combat Aura API](Aura.md) for shared spatial discovery, stacking and battle
 
 ## Build and install
 
-MechLib 1.4.3 uses the unified `AuraManager`. Consumers of the former presence and query classes must migrate and rebuild together. See the [compilable hullmod example](AuraExample.java). Use JDK 17 and Maven 3.8 or later.
+MechLib 1.5.0 uses the unified `AuraManager`. Consumers of the former presence and query classes must migrate and rebuild together. See the [compilable hullmod example](AuraExample.java). Use JDK 17 and Maven 3.8 or later.
 
 1. Check the JAR names in [pom.xml](../pom.xml). Supply the 0.98a game libraries, the mod libraries (LazyLib, MagicLib and LunaLib with their Kotlin dependencies) and the FilmShield compile dependency for the optional example integration.
 2. From the MechLib root, run the following command with your paths. If you already have the default sibling Moci project layout, `mvn clean package` is sufficient.
