@@ -80,6 +80,7 @@ public final class ContentRegistry {
                     String directory = data.has("squadDirectory") ? data.getString("squadDirectory").trim() : "";
                     var wingmen = sizes(data, "squadAllowedHullSizes", mod);
                     var collision = sizes(data, "fighterCollisionAllowedHullSizes", mod);
+                    WeaponActions.register(data);
                     wingmanSizes.put(mod, wingmen);
                     collisionSizes.put(mod, collision);
                     if (!directory.isEmpty()) squads.put(mod, directory.endsWith("/") ? directory : directory + "/");

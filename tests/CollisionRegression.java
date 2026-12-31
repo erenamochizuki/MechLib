@@ -54,6 +54,7 @@ public final class CollisionRegression {
         Global.setSettings(proxy(SettingsAPI.class, (p, m, a) -> switch (m.getName()) {
             case "loadText" -> "{}";
             case "getMergedSpreadsheetData" -> new JSONArray()
+                    .put(new JSONObject().put("modId", "invalid_actions").put("config", "invalid.json"))
                     .put(new JSONObject().put("modId", "test_pack").put("config", "test.json"))
                     .put(new JSONObject().put("modId", "custom").put("config", "custom.json"))
                     .put(new JSONObject().put("modId", "empty").put("config", "empty.json"))
@@ -63,8 +64,13 @@ public final class CollisionRegression {
             case "loadJSON" -> {
                 var data = new JSONObject().put("squadDirectory", "squads/");
                 switch ((String) a[1]) {
+                    case "invalid_actions" -> data.put("weaponActions", new JSONObject()
+                            .put("custom_leader", new JSONObject().put("priority", new JSONArray().put("wrong"))))
+                            .put("supportClasses", new JSONObject().put("custom_leader", "invalid"));
                     case "test_pack" -> data.put("mobileSuitHullmods", new JSONArray().put("test_from_json"));
                     case "custom" -> data.put("squadAllowedHullSizes", new JSONArray().put(" DESTROYER ").put("cruiser"))
+                            .put("weaponActions", new JSONObject()
+                                    .put("custom_leader", new JSONObject().put("priority", new JSONArray().put("gun"))))
                             .put("mechProfiles", new JSONObject().put("custom_leader", new JSONObject()
                                     .put("collisionImmunity", false).put("landing", false).put("refitHull", .9)))
                             .put("fighterCollisionAllowedHullSizes", new JSONArray().put("CAPITAL_SHIP").put("DESTROYER"));
@@ -263,6 +269,7 @@ public final class CollisionRegression {
             case "getHullId" -> id;
             case "getHullSize" -> size;
             case "getDParentHull" -> parent;
+            case "isDHull" -> parent != null;
             case "getDParentHullId" -> parent == null ? null : parent.getHullId();
             case "getSuppliesToRecover" -> dp;
             case "getManufacturer" -> "Factory";
@@ -296,6 +303,8 @@ public final class CollisionRegression {
         var leader = member(hull("other", "custom_leader_d", HullSize.CRUISER, 10, parent));
         var damaged = new Ship();
         damaged.spec = leader.getHullSpec();
+        check(org.moci.mechlib.core.WeaponActions.profile(damaged.ship).priority().equals(List.of("gun")),
+                "rejected provider must not publish weapon actions ahead of a valid provider");
         check(ContentRegistry.profile(damaged.ship).equals(new MechProfile(false, true, false, .9f, .4f)),
                 "D-parent restores collision, landing and refit settings");
         damaged.spec = hull("other", "custom_leader_default_D", HullSize.CRUISER, 10, null);

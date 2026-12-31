@@ -62,7 +62,7 @@ if __name__ == '__main__':
     verify(ROOT, moci)
     docs = ['README.md', 'CHANGES.md', 'docs/Aura.md', 'docs/AuraExample.java', 'docs/接入指南.md', 'docs/构建与验证.md',
             'docs/变形.md', 'docs/复合机.md', 'docs/Unit-API.md', 'docs/Atmosphere.md', 'docs/Funnels.md',
-            'docs/RX78.md', 'docs/RX78-parts.png']
+            'docs/WeaponActions.md', 'docs/RX78.md', 'docs/RX78-parts.png']
     packages = []
     for game in GAME_BUILDS if args.both_games else (None,):
         packages.append(archive(ROOT, 'MechLib', docs, output_dir=args.output_dir, game_version=game))

@@ -5,6 +5,7 @@ import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import org.moci.mechlib.api.CompositeUnitAPI;
+import org.moci.mechlib.api.MechActionAPI;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,10 @@ public final class UnitCombatPlugin extends BaseEveryFrameCombatPlugin {
         this.engine = engine;
         frames.clear();
         transformers.clear();
+    }
+
+    @Override public void processInputPreCoreControls(float amount, List<InputEventAPI> events) {
+        if (engine != null) MechActionAPI.observeInput(engine, events);
     }
 
     @Override public void advance(float amount, List<InputEventAPI> events) {

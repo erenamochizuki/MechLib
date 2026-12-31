@@ -103,6 +103,7 @@ public class Moci_MobileSuitsIDcard extends BaseLogisticsHullMod {
 		if (spec == null) directHullmodId = id;
 		if (ship == null || isSecondaryIdentity(ship) || shouldDisableAllEffects(ship.getMutableStats())) return;
 
+		org.moci.mechlib.api.MechActionAPI.installIfTagged(ship);
 		collisionManager.initializeDefaultCollision(ship);
 		// 舰级列表只决定碰撞。派生身份原有的护卫舰点防与战备规则保持独立。
 		ShipVariantAPI variant = ship.getMutableStats().getVariant();
