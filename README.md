@@ -2,9 +2,9 @@
 
 MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、起降整备、炮塔停靠和作战小队。
 
-## 1.5.0 工作区版本
+## 1.5.0 更新
 
-[武器互斥与协同](docs/WeaponActions.md)支持标签、可换装槽位和 Java 动作。使用 `Mech_WP_GROUP_` 声明占用部位，使用 `Mech_WP_COOP_` 合并协同武器。下方下载表仍指向已发布的 1.4.3。
+[武器互斥与协同](docs/WeaponActions.md)支持标签、可换装槽位和 Java 动作。使用 `Mech_WP_GROUP_` 声明占用部位，使用 `Mech_WP_COOP_` 合并协同武器。Moci Beta5.7 的柯西和刹帝利使用这套接口。
 
 ## 1.4.3 更新
 
@@ -39,8 +39,8 @@ MechLib 为玩家提供航空中队改装，为船包提供机动兵器碰撞、
 
 | 游戏版本 | 玩家主包 | 开发者可选示例 |
 |---|---|---|
-| 0.98a-RC8 | [MechLib 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLib-1.4.3-0.98a-RC8.zip) | [MechLibExample 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLibExample-1.4.3-0.98a-RC8.zip) |
-| 0.98.5a-RC10 | [MechLib 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLib-1.4.3-0.98.5a-RC10.zip) | [MechLibExample 1.4.3](https://github.com/erenamochizuki/MechLib/releases/download/v1.4.3/MechLibExample-1.4.3-0.98.5a-RC10.zip) |
+| 0.98a-RC8 | [MechLib 1.5.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.5.0/MechLib-1.5.0-0.98a-RC8.zip) | [MechLibExample 1.5.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.5.0/MechLibExample-1.5.0-0.98a-RC8.zip) |
+| 0.98.5a-RC10 | [MechLib 1.5.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.5.0/MechLib-1.5.0-0.98.5a-RC10.zip) | [MechLibExample 1.5.0](https://github.com/erenamochizuki/MechLib/releases/download/v1.5.0/MechLibExample-1.5.0-0.98.5a-RC10.zip) |
 
 1. 启用 LazyLib、MagicLib 及其自身的必要前置。安装 LunaLib 后可以修改快捷键和机师选项，未安装时使用默认设置。
 2. 把发布包内的 `MechLib` 目录解压到游戏的 `mods` 下，在启动器中启用。目录内应当直接包含 `mod_info.json` 和 `jars/MechLib.jar`。

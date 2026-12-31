@@ -1,6 +1,6 @@
 # MechLib 版本记录
 
-## MechLib 1.5.0 · 工作区版本
+## MechLib 1.5.0 · Starsector 0.98a-RC8 / 0.98.5a-RC10
 
 - 新增 [MechActionAPI](docs/WeaponActions.md)，同舰武器按互斥组申请部位，协同组共享一次决策和许可，玩家武器编组及各挂架的独立弹仓保持原样。
 - 船包可通过 `weaponActions` 声明槽位、优先顺序和重武器，也可接入持盾、军刀、组合武器等脚本动作。保留已有公开接口。
